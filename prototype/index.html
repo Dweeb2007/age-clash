@@ -693,8 +693,8 @@ $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-r=lobby
 /* ---------- online: Supabase Realtime, host runs the match ---------- */
 // Supabase project (Realtime broadcast only, no tables). Fill in URL and publishable key.
 const SB_URL='https://oqzpncgmiaiucgazgdtg.supabase.co',SB_KEY='sb_publishable_gsxsVrx2ZKW0YIKPK5mIfA_pD24ZNed';
-const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js';
-const PLAY_URL='https://dweeb2007.github.io/age-clash/prototype/';
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+const PLAY_URL='https://raw.githack.com/Dweeb2007/age-clash/main/prototype/index.html';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const msg=t=>{$('#nmsg').textContent=t};
 function show(id){for(const x of ['#lobby','#room','#loading','#game'])$(x).classList.toggle('hidden',x!==id)}
@@ -811,7 +811,7 @@ function onNet(m){
  if(m.to&&m.to!==NET.id)return;
  if(HOST_MSG.includes(m.t))NET.hostSeen=now;
  switch(m.t){
-  case 'lobby':clearTimeout(NET.joinTo);NET.L=m.L;if(G){if(G.phase!=='end'&&!NET.kicked)break;$('#modal').classList.add('hidden');G=null}
+  case 'lobby':clearTimeout(NET.joinTo);msg('');NET.L=m.L;if(G){if(G.phase!=='end'&&!NET.kicked)break;$('#modal').classList.add('hidden');G=null}
    if($('#room').classList.contains('hidden'))show('#room');renderRoom();break;
   case 'start':{NET.cfg=m.cfg;if(G&&!m.to)break;startMatch(m.cfg);break}
   case 'snap':if(G&&G.phase!=='end')applySnap(m.s);break;
