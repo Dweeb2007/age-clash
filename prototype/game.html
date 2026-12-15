@@ -66,6 +66,12 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .ab:active{transform:translateY(1px)}
 @media (max-height:420px){#abg{grid-template-columns:repeat(2,46px)}.ab{width:46px;height:46px}.ab svg{width:32px;height:32px}#wtimer b{font-size:24px}}
 #upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:9;border:0;border-radius:14px;padding:10px 18px;background:#f0c24b;color:#2a1d0c;font-weight:800;font-size:15px;box-shadow:0 4px 0 #9a6f10,0 6px 18px rgba(0,0,0,.4)}
+#gar{flex:1;grid-column:1/-1;display:flex;flex-direction:column;gap:6px;height:100%;min-height:0}
+#garbar{display:flex;gap:6px;overflow-x:auto;flex:none;align-items:center}
+#garbar .chip.on{background:var(--gold);outline:2px solid #fff}
+#garbar .tog{white-space:nowrap}
+#garcv{flex:1;min-height:0;width:100%;touch-action:none;display:block;border-radius:10px}
+#game:not(.vmap) #grid:has(#gar){display:flex;overflow:hidden}
 .b.nav{background:#e9d3a6;min-height:70px}.b.nav b{font-family:"Russo One";font-weight:400;font-size:16px}
 #wrap{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d2a3a}
 #cv{display:block;max-width:100%;max-height:100%}
@@ -400,7 +406,9 @@ function buyReason(p,k){
  if(p.gold<d.cost)return '';
  return null;
 }
-function buy(p,k){if(!p.alive||G.phase==='end'||buyReason(p,k)!==null)return false;p.gold-=gdef(p,k).cost;p.q[k]=(p.q[k]||0)+1;return true}
+function buy(p,k){if(!p.alive||G.phase==='end'||buyReason(p,k)!==null)return false;p.gold-=gdef(p,k).cost;p.q[k]=(p.q[k]||0)+1;if(!p.bot)formFill(p);return true}
+// garrison formation: each bought unit has a spot on the pad; new ones stand in the centre
+function formFill(p){if(!p.form)p.form={};for(const k in p.q){const a=p.form[k]||(p.form[k]=[]);while(a.length<p.q[k])a.push([(Math.random()-.5)*.16,(Math.random()-.5)*.16])}}
 function unbuy(p,k){return false} // the army is permanent: bought units stay and go out every wave
 function enemyKeepOf(p,from){
  const k=G.keeps[1-p.team];return k.hp>0?k:null;
@@ -447,8 +455,11 @@ function spawnWave(p){
    else if(G.opts.afk&&p.empty===2)say('Две пустые волны подряд. Третья пустая волна — исключение.',{slot:p.slot,warn:1});
   }
  }else p.empty=0;
- const sab=p.sabot;p.sabot=false;
- spawnGroup(p,keys,p.spawn.x,p.spawn.y,sab?u=>{u.hp*=.7;u.max*=.7}:null);
+ const sab=p.sabot;p.sabot=false;const md=sab?u=>{u.hp*=.7;u.max*=.7}:null;
+ if(p.form&&!p.bot){formFill(p);const dir=p.team?-1:1,x0=p.spawn.x+dir*45,y0=p.spawn.y,cnt={};
+  // the wave comes out in the formation set up in the garrison
+  for(const k of keys){const i=cnt[k]=(cnt[k]||0),f=p.form[k][i]||[0,0];cnt[k]++;const y=y0+f[1]*58,u=mkUnit(p,gdef(p,k),x0+dir*f[0]*80,y);u.hy=y;if(md)md(u)}}
+ else spawnGroup(p,keys,p.spawn.x,p.spawn.y,md);
  if(sab&&keys.length)say(`Волна ${p.name} ослаблена саботажем`);
 }
 function startAge(p){const a=AGE_UP[p.age+1];if(!a||p.res||p.gold<a.cost||!p.alive)return false;p.gold-=a.cost;p.res={to:p.age+1,left:a.time,total:a.time};return true}
@@ -915,7 +926,7 @@ function draw(){
 
 /* ---------- UI ---------- */
 let tab='map',refs=[];
-const TABS=[['map','⚔ Поле боя'],['tc','Ратуша'],['inf','Казарма'],['rng','Стрельбище'],['cav','Конюшня'],['sie','Мастерская'],['atk','Атака'],['up','Улучшения']];
+const TABS=[['map','⚔ Поле боя'],['tc','Ратуша'],['inf','Казарма'],['rng','Стрельбище'],['cav','Конюшня'],['sie','Мастерская'],['gar','Гарнизон'],['up','Улучшения']];
 const TIER_N={inf:'Пехота',rng:'Стрелки',cav:'Конница'};
 function btn(html,onTap,upd,onHold,repeat){
  const b=document.createElement('button');b.className='b';b.innerHTML=html.replace('<small>','<i class="st"></i><small>');
@@ -957,11 +968,74 @@ function fieldHud(){
  w.className=nw<=10?'soon':'';
  w.innerHTML=`<small>${G.phase==='countdown'?'ДО СТАРТА · ТВОЯ ВОЛНА':'ТВОЯ ВОЛНА ЧЕРЕЗ'}</small><b>${fmt(nw)}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,100-nw/per*100))}%"></i></div>`;
 }
+/* ---------- garrison: arrange the army on a stone pad ---------- */
+const GI={};let garSel=new Set(),garDrag=null,garPad=null;
+function garImg(d,p){const src=icon(d,p);if(!GI[src]){const im=new Image();im.onload=drawGar;im.src=src;GI[src]=im}return GI[src]}
+function garUnits(){const p=me,list=[];formFill(p);for(const k in p.q){const d=gdef(p,k);for(let i=0;i<p.q[k];i++)list.push({k,i,d,f:p.form[k][i]})}return list}
+function garrison(g){
+ const w=document.createElement('div');w.id='gar';
+ w.innerHTML=`<div id="garbar"></div><canvas id="garcv"></canvas>`;g.appendChild(w);garSel.clear();
+ const cv=$('#garcv');
+ const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ const toF=(x,y)=>{const P=garPad;return [((x-P.x)/P.w)*2-1,((y-P.y)/P.h)*2-1]};
+ const hit=(x,y)=>{const P=garPad;let best=null,bd=(P.us*.7)**2;for(const u of garUnits()){const ux=P.x+(u.f[0]+1)/2*P.w,uy=P.y+(u.f[1]+1)/2*P.h,d=(ux-x)**2+(uy-y)**2;if(d<bd){bd=d;best=u}}return best};
+ cv.addEventListener('pointerdown',e=>{if(!garPad)return;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e),u=hit(x,y);
+  if(u){const id=u.k+':'+u.i;if(!garSel.has(id)){garSel.clear();garSel.add(id)}garDrag={mode:'move',last:toF(x,y)}}
+  else{garSel.clear();garDrag={mode:'box',x0:x,y0:y,x1:x,y1:y}}drawGar();garBar()});
+ cv.addEventListener('pointermove',e=>{if(!garDrag)return;const [x,y]=pos(e);
+  if(garDrag.mode==='move'){const f=toF(x,y),dx=f[0]-garDrag.last[0],dy=f[1]-garDrag.last[1];garDrag.last=f;
+   for(const id of garSel){const [k,i]=id.split(':');const v=me.form[k]&&me.form[k][+i];if(v){v[0]=Math.max(-1,Math.min(1,v[0]+dx));v[1]=Math.max(-1,Math.min(1,v[1]+dy))}}}
+  else{garDrag.x1=x;garDrag.y1=y;const P=garPad,a=toF(Math.min(garDrag.x0,x),Math.min(garDrag.y0,y)),b=toF(Math.max(garDrag.x0,x),Math.max(garDrag.y0,y));
+   garSel.clear();for(const u of garUnits())if(u.f[0]>=a[0]&&u.f[0]<=b[0]&&u.f[1]>=a[1]&&u.f[1]<=b[1])garSel.add(u.k+':'+u.i)}
+  drawGar()});
+ const up=()=>{if(!garDrag)return;const m=garDrag.mode;garDrag=null;if(m==='move')act('form',null,JSON.parse(JSON.stringify(me.form)));drawGar();garBar()};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ $('#garbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(b.dataset.a==='auto'){garAuto();act('form',null,JSON.parse(JSON.stringify(me.form)))}
+  else if(b.dataset.a==='all'){garSel.clear();for(const u of garUnits())garSel.add(u.k+':'+u.i)}
+  else if(k){const all=garUnits().filter(u=>u.k===k).map(u=>k+':'+u.i),on=all.length&&all.every(id=>garSel.has(id));garSel.clear();if(!on)all.forEach(id=>garSel.add(id))}
+  drawGar();garBar()};
+ garBar();requestAnimationFrame(drawGar);
+}
+function garBar(){const b=$('#garbar');if(!b)return;const p=me,ks=Object.keys(p.q).filter(k=>p.q[k]);
+ const sel=k=>{const n=p.q[k];let c=0;for(let i=0;i<n;i++)if(garSel.has(k+':'+i))c++;return c===n&&n>0};
+ b.innerHTML=(ks.length?`<button class="tog" data-a="all">Выбрать всех</button>`+ks.map(k=>`<button class="chip${sel(k)?' on':''}" data-k="${k}"><img class="ic" src="${icon(gdef(p,k),p)}" alt="">${gdef(p,k).name} ×${p.q[k]}</button>`).join('')+`<button class="tog" data-a="auto">Авто-строй</button>`
+  :'<span class="lb" style="color:var(--mut)">Войска пока нет: купи его в казарме, стрельбище, конюшне или мастерской</span>')}
+// default formation: cavalry and hero in front, then infantry, ranged, siege at the back
+function garAuto(){const p=me;formFill(p);const rows={cav:.75,hero:.45,inf:.15,rng:-.35,sie:-.75};
+ const by={};for(const k in p.q)if(p.q[k]){const c=gdef(p,k).cls;(by[c]=by[c]||[]).push(k)}
+ for(const c in by){const list=[];for(const k of by[c])for(let i=0;i<p.q[k];i++)list.push([k,i]);
+  const per=12;list.forEach(([k,i],j)=>{const col=j/per|0,r=j%per,n=Math.min(per,list.length-col*per);p.form[k][i]=[Math.max(-1,Math.min(1,rows[c]-col*.14)),n>1?(r/(n-1)*2-1)*.9:0]})}}
+let garBg=null,garBgKey='';
+function drawGar(){
+ const cv=$('#garcv');if(!cv||tab!=='gar'||!me)return;const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return;const d=Math.min(2,devicePixelRatio||1);
+ if(cv.width!==(cw*d|0)||cv.height!==(ch*d|0)){cv.width=cw*d|0;cv.height=ch*d|0}
+ const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);
+ // pad 2:1 inside a grass and rock border
+ const m=26,pw=Math.min(cw-2*m,(ch-2*m)*2),ph=pw/2,px=(cw-pw)/2,py=(ch-ph)/2;garPad={x:px,y:py,w:pw,h:ph,us:Math.max(22,Math.min(40,pw/22))};
+ const key=cw+'x'+ch+'x'+d;
+ if(garBgKey!==key){garBgKey=key;garBg=document.createElement('canvas');garBg.width=cv.width;garBg.height=cv.height;const c=garBg.getContext('2d');c.setTransform(d,0,0,d,0,0);const R=rng(11);
+  c.fillStyle='#3f7d2e';c.fillRect(0,0,cw,ch);for(let i=0;i<260;i++){c.fillStyle=R()<.5?'#4b8d36':'#376f28';c.fillRect(R()*cw,R()*ch,3,2)}
+  for(let i=0;i<46;i++){const t=i/46,side=i%4,rx=side<2?px-10+t*(pw+20)*2%(pw+20):side===2?px-12:px+pw+12,ry=side===0?py-12:side===1?py+ph+12:py-10+((t*4)%1)*(ph+20);c.fillStyle='#6f655a';c.beginPath();c.ellipse(rx,ry,9+R()*6,7+R()*4,R()*3,0,7);c.fill();c.fillStyle='#8a8074';c.beginPath();c.ellipse(rx-2,ry-2,5,3,0,0,7);c.fill()}
+  c.fillStyle='#5a5047';c.fillRect(px-5,py-5,pw+10,ph+10);
+  const s=Math.max(9,pw/46);for(let yy=0;yy<ph;yy+=s)for(let xx=-(((yy/s)|0)%2)*s/2;xx<pw;xx+=s){const v=R();c.fillStyle=`rgb(${160+v*40|0},${140+v*30|0},${118+v*25|0})`;const x0=Math.max(px,px+xx),w0=Math.min(px+pw,px+xx+s-1.5)-x0;if(w0>0)c.fillRect(x0,py+yy,w0,Math.min(s-1.5,ph-yy))}
+  c.fillStyle='rgba(255,255,255,.07)';c.fillRect(px+pw*.48,py,pw*.04,ph);c.fillRect(px,py+ph*.47,pw,ph*.06);
+  c.fillStyle='rgba(255,230,150,.85)';c.font='bold 13px "Russo One",sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText('к врагу ➜',px+pw-6,py-7)}
+ x.drawImage(garBg,0,0,cw,ch);
+ const us=garPad.us,list=garUnits().sort((a,b)=>a.f[1]-b.f[1]);
+ for(const u of list){const ux=px+(u.f[0]+1)/2*pw,uy=py+(u.f[1]+1)/2*ph,on=garSel.has(u.k+':'+u.i);
+  x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(ux,uy+us*.32,us*.32,us*.12,0,0,7);x.fill();
+  if(on){x.strokeStyle='#ffe37a';x.lineWidth=2.5;x.beginPath();x.ellipse(ux,uy+us*.3,us*.42,us*.17,0,0,7);x.stroke()}
+  const im=garImg(u.d,me);if(im.complete&&im.naturalWidth){const sz=us*1.3;x.drawImage(im,ux-sz/2,uy-sz*.72,sz,sz)}}
+ if(garDrag&&garDrag.mode==='box'){const b=garDrag;x.fillStyle='rgba(255,227,122,.15)';x.strokeStyle='#ffe37a';x.lineWidth=1.5;x.setLineDash([5,4]);x.fillRect(Math.min(b.x0,b.x1),Math.min(b.y0,b.y1),Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));x.strokeRect(Math.min(b.x0,b.x1),Math.min(b.y0,b.y1),Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));x.setLineDash([])}
+ if(!list.length){x.fillStyle='rgba(255,255,255,.8)';x.font='15px "PT Sans",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Здесь будет твой гарнизон',cw/2,ch/2)}
+}
+let garN=-1;
 function renderGrid(){
  const g=$('#grid');g.innerHTML='';refs=[];const p=me;
  const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''},null,true);
  const tierBtn=c=>btn(`<b>Уровень: ${TIER_N[c]}</b><span class="c"></span><small>+15% здоровья и урона · 50 / 350 / 1000</small>`,()=>act('tier',c),b=>{const t=p.up[c];b.querySelector('.c').textContent=t>=3?'Уровень 3/3':`Ур. ${t+1}: ${TIER_COST[t]} з`;const r=tierReason(p,c);b.classList.toggle('dis',r!==null);return r||''});
- const navBtn=k=>{const b=document.createElement('button');b.className='b nav';b.innerHTML=`<b>${BNAME[k]||TABS.find(t=>t[0]===k)[1]}</b><small>${k==='atk'?'Засада, саботаж, подкрепление…':k==='up'?'Кузница и университет':UN.filter(d=>d.b===k).map(d=>d.name).join(', ')}</small>`;b.onclick=()=>setTab(k);return b};
+ const navBtn=k=>{const b=document.createElement('button');b.className='b nav';b.innerHTML=`<b>${BNAME[k]||TABS.find(t=>t[0]===k)[1]}</b><small>${k==='gar'?'Расставь своё войско: так оно и выйдет на поле':k==='atk'?'Засада, саботаж, подкрепление…':k==='up'?'Кузница и университет':UN.filter(d=>d.b===k).map(d=>d.name).join(', ')}</small>`;b.onclick=()=>setTab(k);return b};
  if(tab==='map')return;
  if(['inf','rng','cav','sie'].includes(tab)){
   g.appendChild(sec(BNAME[tab]+' · купленные войска остаются и выходят каждую волну'));
@@ -976,7 +1050,8 @@ function renderGrid(){
   for(const a of AB.filter(a=>a.tab==='tc'))g.appendChild(abBtn(a));
   g.appendChild(sec('Герой'));g.appendChild(unitBtn(p.fac.hero));
   g.appendChild(sec('Здания'));
-  for(const k of ['inf','rng','cav','sie','atk','up'])g.appendChild(navBtn(k));
+  for(const k of ['gar','inf','rng','cav','sie','up'])g.appendChild(navBtn(k));
+ }else if(tab==='gar'){garrison(g);return
  }else if(tab==='atk'){
   g.appendChild(sec('Атакующие умения'));
   for(const a of AB.filter(a=>a.tab==='atk'))g.appendChild(abBtn(a));
@@ -1004,11 +1079,11 @@ function doCmd(p,op,k,c){
  if(!p||!p.alive)return false;
  switch(op){case 'buy':return buy(p,k);case 'unbuy':return unbuy(p,k);case 'age':return startAge(p);case 'tier':return buyTier(p,k);
   case 'uni':{const x=UNI.find(x=>x.k===k);return x&&buyUni(p,x)}case 'ab':return ABK[k]&&useAb(p,k,c);
-  case 'auto':p.auto=!p.auto;return true;case 'clr':for(const kk of Object.keys(p.q))while(p.q[kk])unbuy(p,kk);return true}
+  case 'auto':p.auto=!p.auto;return true;case 'form':if(c&&typeof c==='object'){p.form=c;formFill(p)}return true;case 'clr':for(const kk of Object.keys(p.q))while(p.q[kk])unbuy(p,kk);return true}
 }
 // online client: send the command to the host, apply cheap ones locally right away
 let pend=[],seq=0;
-const LOCAL_OPS=['buy','unbuy','auto','clr'];
+const LOCAL_OPS=['buy','unbuy','auto','clr','form'];
 function act(op,k,c){
  if(!G||G.phase==='end')return;
  if(NET.on&&!NET.host){const m={t:'cmd',f:NET.id,s:me.slot,n:++seq,op,k,c};netSend(m);if(LOCAL_OPS.includes(op)){pend.push(m);doCmd(me,op,k,c)}return}
@@ -1016,6 +1091,7 @@ function act(op,k,c){
 }
 function refresh(){
  if(!G)return;
+ if(tab==='gar'&&!garDrag){const n=qPop(me)+Object.keys(me.q).length;if(n!==garN){garN=n;garBar()}drawGar()}
  for(const r of refs){const s=r.upd(r.b);r.st.textContent=s||''}
  // wave bar
  const p=me,keys=Object.keys(p.q);let cost=0;keys.forEach(k=>cost+=gdef(p,k).cost*p.q[k]);
@@ -1360,7 +1436,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.18';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.19 · гарнизон';$('#ver').textContent='Версия '+VERSION;
 // tell the player when a newer build is out (checked on the main menu)
 function checkUpdate(){if(!$('#menu')||$('#menu').classList.contains('hidden'))return;
  fetch('https://raw.githubusercontent.com/Dweeb2007/age-clash/play/prototype/version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
