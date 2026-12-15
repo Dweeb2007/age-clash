@@ -88,7 +88,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .tog{flex:none;min-height:34px;border-radius:8px;border:1px solid #5b4a36;background:#1a140f;font-size:13px;padding:4px 10px}
 .tog.on{background:var(--gold);color:var(--ink)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;padding:8px;overflow-y:auto;max-height:34vh}
-.b{position:relative;text-align:left;border:0;border-radius:10px;background:var(--par);color:var(--ink);padding:6px 8px;min-height:64px;display:flex;flex-direction:column;gap:1px;box-shadow:0 3px 0 #8a7650}
+.b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;text-align:left;border:0;border-radius:10px;background:var(--par);color:var(--ink);padding:6px 8px;min-height:64px;display:flex;flex-direction:column;gap:1px;box-shadow:0 3px 0 #8a7650}
 .b:active{transform:translateY(2px);box-shadow:0 1px 0 #8a7650}
 .b b{font-size:14px;line-height:1.1}
 .b .c{font-weight:700;color:#8a5a00;font-size:13px}
@@ -916,11 +916,12 @@ function draw(){
 let tab='map',refs=[];
 const TABS=[['map','⚔ Поле боя'],['tc','Ратуша'],['inf','Казарма'],['rng','Стрельбище'],['cav','Конюшня'],['sie','Мастерская'],['atk','Атака'],['up','Улучшения']];
 const TIER_N={inf:'Пехота',rng:'Стрелки',cav:'Конница'};
-function btn(html,onTap,upd,onHold){
+function btn(html,onTap,upd,onHold,repeat){
  const b=document.createElement('button');b.className='b';b.innerHTML=html.replace('<small>','<i class="st"></i><small>');
- let ht=null,held=false;
- b.addEventListener('pointerdown',()=>{held=false;if(onHold)ht=setTimeout(()=>{held=true;onHold();refresh()},450)});
- const clr=()=>clearTimeout(ht);b.addEventListener('pointerup',clr);b.addEventListener('pointerleave',clr);
+ let ht=null,ri=null,held=false;
+ // repeat: tap buys one, holding keeps buying quickly until released
+ b.addEventListener('pointerdown',e=>{held=false;if(repeat){try{b.setPointerCapture(e.pointerId)}catch(_){}ht=setTimeout(()=>{held=true;onTap();refresh();ri=setInterval(()=>{onTap();refresh()},120)},300)}else if(onHold)ht=setTimeout(()=>{held=true;onHold();refresh()},450)});
+ const clr=()=>{clearTimeout(ht);clearInterval(ri);ri=null};for(const ev of ['pointerup','pointerleave','pointercancel','lostpointercapture'])b.addEventListener(ev,clr);
  b.addEventListener('click',()=>{if(held)return;onTap();refresh()});
  b.addEventListener('contextmenu',e=>{e.preventDefault();if(onHold){onHold();refresh()}});
  refs.push({b,upd,st:b.querySelector('.st')});return b;
@@ -957,7 +958,7 @@ function fieldHud(){
 }
 function renderGrid(){
  const g=$('#grid');g.innerHTML='';refs=[];const p=me;
- const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''});
+ const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''},null,true);
  const tierBtn=c=>btn(`<b>Уровень: ${TIER_N[c]}</b><span class="c"></span><small>+15% здоровья и урона · 50 / 350 / 1000</small>`,()=>act('tier',c),b=>{const t=p.up[c];b.querySelector('.c').textContent=t>=3?'Уровень 3/3':`Ур. ${t+1}: ${TIER_COST[t]} з`;const r=tierReason(p,c);b.classList.toggle('dis',r!==null);return r||''});
  const navBtn=k=>{const b=document.createElement('button');b.className='b nav';b.innerHTML=`<b>${BNAME[k]||TABS.find(t=>t[0]===k)[1]}</b><small>${k==='atk'?'Засада, саботаж, подкрепление…':k==='up'?'Кузница и университет':UN.filter(d=>d.b===k).map(d=>d.name).join(', ')}</small>`;b.onclick=()=>setTab(k);return b};
  if(tab==='map')return;
@@ -1358,7 +1359,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.14';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.15';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
