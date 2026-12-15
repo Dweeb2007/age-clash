@@ -140,7 +140,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 
 <div id="menu">
  <div class="mtop">
-  <button class="prof" id="mprof"><span class="lvl" id="mlvl">1</span><span class="pn"><b id="mname">Игрок</b><span class="xp"><i id="mxp" style="width:0"></i></span></span></button>
+  <div class="prof" id="mprof"><span class="lvl" id="mlvl">1</span><span class="pn"><b id="mname">Игрок</b><span class="xp"><i id="mxp" style="width:0"></i></span></span></div>
   <div class="res"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f6b417" stroke="#8a5a00" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#8a5a00" stroke-width="2"/></svg><span id="mgold">0</span></span>
   <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="#5fe0a0" stroke="#1d7a4a" stroke-width="2"/></svg><span id="mgem">0</span></span></div>
  </div>
@@ -151,7 +151,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
  <button class="back" id="lback">← Главное меню</button>
  <h1>AGE CLASH</h1>
  <p class="sub">Прототип: волны, донжоны и центр поля. Покупай войска в свою следующую волну, удерживай центр или снеси вражеский донжон.</p>
- <div class="lab">Имя</div><div class="row"><input type="text" id="nm" value="Игрок" maxlength="14"></div>
+ <input type="hidden" id="nm" value="Игрок">
  <div class="lab">Режим</div><div class="row" id="o-mode"></div>
  <div class="lab">Твоя позиция</div><div class="row" id="o-slot"></div>
  <div class="lab">Фракция</div><div class="facs" id="o-fac"></div>
@@ -1128,7 +1128,6 @@ window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 /* ---------- main menu ---------- */
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
-try{const n=localStorage.getItem('ac_name');if(n)$('#nm').value=n}catch(e){}
 const SVG={
  shop:'<svg viewBox="0 0 32 32"><path d="M5 12h22l-2 15H7Z" fill="#f6b417" stroke="#111" stroke-width="2"/><path d="M11 12V9a5 5 0 0 1 10 0v3" fill="none" stroke="#111" stroke-width="2.5"/></svg>',
  units:'<svg viewBox="0 0 32 32"><rect x="4" y="7" width="13" height="18" rx="2" fill="#7fb0ff" stroke="#111" stroke-width="2" transform="rotate(-10 10 16)"/><rect x="14" y="6" width="13" height="18" rx="2" fill="#ffe066" stroke="#111" stroke-width="2" transform="rotate(8 20 15)"/></svg>',
@@ -1180,9 +1179,6 @@ function renderMenu(){
 }
 $('#mview').onclick=e=>{if(e.target.closest('#mgo')||e.target.closest('[data-go]'))show('#lobby')};
 $('#lback').onclick=()=>{renderMenu();show('#menu')};
-$('#mprof').onclick=()=>{$('#mbox').innerHTML=`<h2>Имя игрока</h2><div class="row" style="justify-content:center"><input type="text" id="mnm" maxlength="14" value=""></div><button class="big" data-r="mname">Сохранить</button>`;$('#mnm').value=$('#nm').value;$('#modal').classList.remove('hidden')};
-$('#modal').addEventListener('click',e=>{if(!e.target.closest('[data-r=mname]'))return;const n=$('#mnm').value.trim().slice(0,14)||'Игрок';$('#nm').value=n;try{localStorage.setItem('ac_name',n)}catch(e){}$('#modal').classList.add('hidden');menuTop()});
-$('#nm').addEventListener('change',()=>{try{localStorage.setItem('ac_name',$('#nm').value.trim())}catch(e){}});
 renderMenu();
 }
 </script>
