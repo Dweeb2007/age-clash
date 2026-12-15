@@ -91,9 +91,64 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
  #top{font-size:12px}
 }
 @media (orientation:landscape) and (min-height:601px){#grid{max-height:30vh}}
+
+/* main menu */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;background:linear-gradient(#2c7fc2 0,#4fa6e0 38%,#6fbf4a 38.2%,#4d9a33 100%);overflow:hidden}
+#menu .mtop{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(18,30,60,.55);flex:none}
+.prof{display:flex;align-items:center;gap:8px;flex:1;border:0;background:none;text-align:left;padding:0}
+.lvl{width:46px;height:50px;flex:none;display:grid;place-items:center;font-family:"Russo One";font-size:20px;color:#fff;background:#3a6fd8;clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%);text-shadow:0 2px 0 #1b3a80}
+.pn b{display:block;font-family:"Russo One";font-weight:400;font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.xp{height:10px;width:120px;border-radius:5px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:3px}.xp i{display:block;height:100%;background:linear-gradient(#9ff06a,#4cbf2a)}
+.res{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);border-radius:14px;padding:2px 10px 2px 3px;font-family:"Russo One";font-size:15px;color:#fff;min-width:96px;justify-content:space-between}
+.pill svg{width:22px;height:22px;flex:none}
+#mview{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.mhome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;padding:10px 14px}
+.rate{font-family:"Russo One";color:#fff;font-size:18px;display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.35);padding:4px 14px;border-radius:16px;text-shadow:0 2px 0 #000}
+.rate svg{width:24px;height:24px}
+.arena{width:min(92vw,460px);aspect-ratio:16/11;border-radius:22px;border:5px solid #f6e7b8;box-shadow:0 8px 0 rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.3);overflow:hidden;position:relative;background:#5fa83f}
+.arena canvas{width:100%;height:100%;display:block}
+.aname{position:absolute;left:0;right:0;bottom:0;padding:6px;text-align:center;font-family:"Russo One";color:#fff;font-size:16px;background:linear-gradient(transparent,rgba(0,0,0,.6));text-shadow:0 2px 0 #000}
+.battle{min-height:76px;min-width:min(70vw,300px);border:0;border-radius:20px;font-family:"Russo One";font-size:34px;color:#4a2a00;background:linear-gradient(#ffe066,#f6b417);box-shadow:0 7px 0 #b07600,0 12px 18px rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(255,255,255,.5);letter-spacing:.02em}
+.battle:active{transform:translateY(5px);box-shadow:0 2px 0 #b07600}
+.battle small{display:block;font-family:"PT Sans";font-size:14px;font-weight:700;letter-spacing:0;text-shadow:none}
+.road{width:min(92vw,460px);background:rgba(0,0,0,.35);border-radius:14px;padding:8px 12px;color:#fff}
+.road .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin:4px 0}.road .bar i{display:block;height:100%;background:linear-gradient(#ffe066,#f6b417)}
+.road .rw{display:flex;justify-content:space-between;font-size:13px;color:#ffe9b0}
+#mtabs{display:grid;grid-template-columns:repeat(5,1fr);background:#1b2a4a;flex:none;padding-bottom:env(safe-area-inset-bottom);border-top:3px solid #0f1a30}
+.mt{border:0;background:none;color:#9fb3d9;font-size:12px;font-weight:700;padding:6px 2px 6px;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.mt svg{width:28px;height:28px}
+.mt.on{background:linear-gradient(#3a5fa8,#2a4580);color:#fff}
+.mt.mid svg{width:36px;height:36px}
+.mpage{padding:12px;display:flex;flex-direction:column;gap:10px;max-width:760px;width:100%;margin:0 auto}
+.mpage h2{font-size:26px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ucard{background:linear-gradient(#fff6dc,#ecd9a8);border-radius:12px;padding:6px;text-align:center;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);border:3px solid #fff3cf}
+.ucard img{width:88px;height:88px;margin-top:-8px!important;margin-bottom:-10px!important;display:block;margin:0 auto}
+.ucard b{display:block;font-size:13px;line-height:1.15}
+.ucard small{display:block;font-size:12px;color:#6a5434}
+.ucard .ag{display:inline-block;background:#3a6fd8;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700}
+.ucard.hero{border-color:#ffd84a;background:linear-gradient(#fff0b0,#f0c860)}
+.mbox{background:rgba(255,248,225,.95);color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.mbox b{font-family:"Russo One";font-weight:400;font-size:17px;display:block}
+.mbox .soon{display:inline-block;margin-top:6px;background:#8a7a5a;color:#fff;border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700}
+.mbox .go{margin-top:8px;min-height:44px;border:0;border-radius:12px;padding:6px 16px;background:#3a6fd8;color:#fff;font-weight:700;box-shadow:0 4px 0 #1b3a80}
+.back{min-height:44px;border:0;border-radius:12px;padding:6px 16px;background:var(--pan);color:var(--par);font-weight:700;margin-bottom:8px;border:2px solid #5b4a36}
+@media (orientation:landscape) and (max-height:600px){.mhome{flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:20px}.road{width:min(40vw,320px)}.battle{min-width:min(40vw,300px)}.arena{width:auto;height:calc(100vh - 150px);max-width:52vw}#menu .mtop{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}.mt{min-height:48px}.battle{min-height:64px;font-size:28px}}
+.mside{display:flex;flex-direction:column;gap:16px;align-items:center}
 </style></head><body>
 
-<div id="lobby" class="screen"><div class="card">
+<div id="menu">
+ <div class="mtop">
+  <button class="prof" id="mprof"><span class="lvl" id="mlvl">1</span><span class="pn"><b id="mname">Игрок</b><span class="xp"><i id="mxp" style="width:0"></i></span></span></button>
+  <div class="res"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f6b417" stroke="#8a5a00" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#8a5a00" stroke-width="2"/></svg><span id="mgold">0</span></span>
+  <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="#5fe0a0" stroke="#1d7a4a" stroke-width="2"/></svg><span id="mgem">0</span></span></div>
+ </div>
+ <div id="mview"></div>
+ <div id="mtabs"></div>
+</div>
+<div id="lobby" class="screen hidden"><div class="card">
+ <button class="back" id="lback">← Главное меню</button>
  <h1>AGE CLASH</h1>
  <p class="sub">Прототип: волны, донжоны и центр поля. Покупай войска в свою следующую волну, удерживай центр или снеси вражеский донжон.</p>
  <div class="lab">Имя</div><div class="row"><input type="text" id="nm" value="Игрок" maxlength="14"></div>
@@ -809,7 +864,7 @@ function reinfModal(){
  $('#mbox').innerHTML=`<h2>Подкрепление</h2><p>Отряд появится у твоего донжона сразу.</p><div class="grid3">${REINF.map(r=>`<button class="b" data-r="${r.k}"><b>${r.name}</b><span class="c">${r.cost} з</span><small>${r.u.map(([k,n])=>n+' '+DEF[k].name.toLowerCase()).join(', ')}</small></button>`).join('')}</div><button class="opt" data-r="x">Отмена</button>`;
  $('#modal').classList.remove('hidden');
 }
-$('#mbox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r!=='x')act('ab','reinf',b.dataset.r);if(b.dataset.r)$('#modal').classList.add('hidden');refresh()};
+$('#mbox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!b)return;const r=b.dataset.r;if(r==='mname'||r==='lobby')return;if(r&&r!=='x')act('ab','reinf',r);if(r)$('#modal').classList.add('hidden');refresh()};
 function doCmd(p,op,k,c){
  if(!p||!p.alive)return false;
  switch(op){case 'buy':return buy(p,k);case 'unbuy':return unbuy(p,k);case 'age':return startAge(p);case 'tier':return buyTier(p,k);
@@ -854,10 +909,11 @@ $('#big').onclick=e=>{if(e.target.id==='skip'&&G)G.cd=0};
 function endGame(team,reason,kicked){
  if(!(kicked&&NET.on)){if(G.phase==='end')return;G.phase='end';if(NET.on&&NET.host)netSend({t:'end',f:NET.id,team,reason})}
  const win=team===me.team&&!kicked;
- $('#mbox').innerHTML=`<h2>${win?'Победа!':'Поражение'}</h2><p>${reason}</p><p style="color:var(--mut)">Время боя ${fmt(G.time)}. Рейтинг: появится в ранговом режиме.</p><button class="big" data-r="lobby">${NET.on?'В комнату':'В лобби'}</button>`;
+ if(!G.statDone){G.statDone=1;MS.add(win)}
+ $('#mbox').innerHTML=`<h2>${win?'Победа!':'Поражение'}</h2><p>${reason}</p><p style="color:var(--mut)">Время боя ${fmt(G.time)}. Рейтинг: появится в ранговом режиме.</p><button class="big" data-r="lobby">${NET.on?'В комнату':'В меню'}</button>`;
  $('#modal').classList.remove('hidden');$('#big').innerHTML='';
 }
-$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-r=lobby]');if(b){$('#modal').classList.add('hidden');if(NET.on){if(NET.host&&G&&G.phase!=='end')return;backToRoom()}else{G=null;show('#lobby')}}});
+$('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-r=lobby]');if(b){$('#modal').classList.add('hidden');if(NET.on){if(NET.host&&G&&G.phase!=='end')return;backToRoom()}else{G=null;renderMenu();show('#menu')}}});
 
 /* ---------- online: Supabase Realtime, host runs the match ---------- */
 // Supabase project (Realtime broadcast only, no tables). Fill in URL and publishable key.
@@ -866,7 +922,7 @@ const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd
 const PLAY_URL='https://raw.githack.com/Dweeb2007/age-clash/main/prototype/index.html';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const msg=t=>{$('#nmsg').textContent=t};
-function show(id){for(const x of ['#lobby','#room','#loading','#game'])$(x).classList.toggle('hidden',x!==id)}
+function show(id){for(const x of ['#menu','#lobby','#room','#loading','#game'])$(x).classList.toggle('hidden',x!==id)}
 try{NET.id=sessionStorage.getItem('ac-id')||''}catch(e){}
 if(!NET.id){NET.id=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('ac-id',NET.id)}catch(e){}}
 
@@ -1067,7 +1123,67 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 window.__NET=NET;
-window.__G=()=>G;
+window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
+
+/* ---------- main menu ---------- */
+const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
+ add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
+try{const n=localStorage.getItem('ac_name');if(n)$('#nm').value=n}catch(e){}
+const SVG={
+ shop:'<svg viewBox="0 0 32 32"><path d="M5 12h22l-2 15H7Z" fill="#f6b417" stroke="#111" stroke-width="2"/><path d="M11 12V9a5 5 0 0 1 10 0v3" fill="none" stroke="#111" stroke-width="2.5"/></svg>',
+ units:'<svg viewBox="0 0 32 32"><rect x="4" y="7" width="13" height="18" rx="2" fill="#7fb0ff" stroke="#111" stroke-width="2" transform="rotate(-10 10 16)"/><rect x="14" y="6" width="13" height="18" rx="2" fill="#ffe066" stroke="#111" stroke-width="2" transform="rotate(8 20 15)"/></svg>',
+ battle:'<svg viewBox="0 0 32 32"><path d="M6 4l14 14-3 3L3 7V4Z" fill="#dfe6ee" stroke="#111" stroke-width="2"/><path d="M26 4 12 18l3 3L29 7V4Z" fill="#dfe6ee" stroke="#111" stroke-width="2"/><path d="M8 20l4 4-3 3-4-4Zm16 0-4 4 3 3 4-4Z" fill="#b07a3a" stroke="#111" stroke-width="2"/></svg>',
+ clan:'<svg viewBox="0 0 32 32"><path d="M16 3 27 7v9c0 7-5 11-11 13C10 27 5 23 5 16V7Z" fill="#e8423b" stroke="#111" stroke-width="2"/><path d="M16 9v14M10 15h12" stroke="#fff" stroke-width="3"/></svg>',
+ events:'<svg viewBox="0 0 32 32"><path d="M9 4h14v6a7 7 0 0 1-14 0Z" fill="#ffd84a" stroke="#111" stroke-width="2"/><path d="M9 7H4c0 5 3 7 6 7M23 7h5c0 5-3 7-6 7" fill="none" stroke="#111" stroke-width="2"/><path d="M14 17h4v5h3v4H11v-4h3Z" fill="#b07a3a" stroke="#111" stroke-width="2"/></svg>',
+ cup:'<svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0Z" fill="#ffd84a" stroke="#6a4a00" stroke-width="1.6"/><path d="M10 14h4v4h3v3H7v-3h3Z" fill="#c89a2a" stroke="#6a4a00" stroke-width="1.6"/></svg>'
+};
+const MT=[['shop','Магазин'],['units','Войска'],['battle','Бой'],['clan','Союз'],['events','События']];
+const ROAD=[0,100,250,450,700,1000];
+let mtab='battle';
+function prof(){const s=MS.get(),xp=s.w*30+s.l*10,lv=1+Math.floor(xp/100),r=Math.max(0,s.w*25-s.l*15);return {s,xp,lv,r}}
+function menuTop(){const P=prof();$('#mname').textContent=$('#nm').value.trim()||'Игрок';$('#mlvl').textContent=P.lv;$('#mxp').style.width=(P.xp%100)+'%';$('#mgold').textContent=P.s.w*50+P.s.l*10;$('#mgem').textContent=P.s.w*2}
+function menuTabs(){$('#mtabs').innerHTML=MT.map(([k,t])=>`<button class="mt${k===mtab?' on':''}${k==='battle'?' mid':''}" data-m="${k}">${SVG[k]}<span>${t}</span></button>`).join('')}
+$('#mtabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mtab=b.dataset.m;renderMenu()};
+const FAKE=[{color:'#27b45a',slot:90,fac:FACT[0]},{color:'#e8423b',slot:91,fac:FACT[2]}];
+function drawArena(c){
+ const w=c.clientWidth||400,h=c.clientHeight||275,d=Math.min(2,devicePixelRatio||1);c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);
+ for(let i=0;i<10;i++){x.fillStyle=i%2?'#5fae3f':'#57a33a';x.fillRect(i*w/10,0,w/10+1,h)}
+ x.fillStyle='#3f8fc6';x.fillRect(0,0,w,h*.12);x.fillRect(0,h*.88,w,h*.12);x.fillStyle='#e9d79a';x.fillRect(0,h*.12,w,4);x.fillRect(0,h*.88-4,w,4);
+ x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=3;x.strokeRect(w*.3,h*.25,w*.4,h*.5);x.beginPath();x.arc(w/2,h/2,h*.13,0,7);x.stroke();
+ x.strokeStyle='#7dff5a';x.setLineDash([10,7]);x.beginPath();x.moveTo(w/2,h*.14);x.lineTo(w/2,h*.86);x.stroke();x.setLineDash([]);
+ x.fillStyle='#c9a46a';x.fillRect(w*.08,h*.47,w*.84,h*.06);
+ const castle=(cx,col)=>{x.fillStyle='#a39a8a';x.fillRect(cx-22,h/2-22,44,40);x.strokeStyle='#4a4238';x.lineWidth=2;x.strokeRect(cx-22,h/2-22,44,40);x.fillStyle='#bdb4a2';x.fillRect(cx-10,h/2-34,20,26);x.strokeRect(cx-10,h/2-34,20,26);x.fillStyle=col;x.beginPath();x.moveTo(cx-13,h/2-34);x.lineTo(cx,h/2-50);x.lineTo(cx+13,h/2-34);x.closePath();x.fill();x.stroke()};
+ castle(w*.09,'#27b45a');castle(w*.91,'#e8423b');
+ const show=[['spear',.3,.38],['archer',.22,.6],['horse',.4,.62],['maa',.36,.4]];
+ const ims=[];show.forEach(([k,fx,fy],i)=>{for(const t of [0,1]){const im=new Image();im.src=icon(DEF[k],FAKE[t]);ims.push([im,t?1-fx:fx,fy+(t?.02:0),t])}});
+ const hero=new Image();hero.src=icon(FACT[0].hero,FAKE[0]);ims.push([hero,.46,.48,0]);
+ let n=0;for(const [im] of ims)im.onload=()=>{if(++n<ims.length)return;for(const [im2,fx,fy,t] of ims){const s=Math.min(56,w*.13);x.save();x.translate(fx*w,fy*h);if(t)x.scale(-1,1);x.drawImage(im2,-s/2,-s/2,s,s);x.restore()}};
+}
+function renderMenu(){
+ menuTop();menuTabs();const v=$('#mview'),P=prof();
+ if(mtab==='battle'){
+  const next=ROAD.find(r=>r>P.r)??ROAD[ROAD.length-1],prev=[...ROAD].reverse().find(r=>r<=P.r)??0;
+  v.innerHTML=`<div class="mhome"><div class="arena"><canvas id="acv"></canvas><div class="aname">Арена 1 · Поле у переправы</div></div>
+  <div class="mside"><span class="rate">${SVG.cup}${P.r}<small style="font-family:PT Sans;font-size:12px;opacity:.8">рейтинг (пробный)</small></span><button class="battle" id="mgo">В БОЙ<small>режимы 1×1–4×4, боты и друзья</small></button>
+  <div class="road"><div class="rw"><span>Путь наград</span><span>${P.r} / ${next}</span></div><div class="bar"><i style="width:${next>prev?Math.min(100,(P.r-prev)/(next-prev)*100):100}%"></i></div><div class="rw"><span>Побед: ${P.s.w}</span><span>Поражений: ${P.s.l}</span></div></div></div></div>`;
+  requestAnimationFrame(()=>drawArena($('#acv')));
+ }else if(mtab==='units'){
+  const card=(d,p,hero)=>`<div class="ucard${hero?' hero':''}"><img alt="" src="${icon(d,p)}"><b>${d.name}</b><small>${d.cost} з · <span class="ag">Эп. ${['','I','II','III','IV'][d.age]}</span></small><small>${d.info}</small></div>`;
+  v.innerHTML=`<div class="mpage"><h2>Войска</h2><div class="mcards">${UN.map(d=>card(d,FAKE[0])).join('')}</div><h2>Герои фракций</h2><div class="mcards">${FACT.map(f=>card(f.hero,{color:'#27b45a',slot:92,fac:f},1)+'').join('')}</div></div>`;
+ }else if(mtab==='shop'){
+  v.innerHTML=`<div class="mpage"><h2>Магазин</h2>${[['Набор новичка','Золото и кристаллы на старте'],['Облик донжона','Новые флаги и крыши для замка'],['Знамёна героев','Особые цвета для твоих героев']].map(([a,b])=>`<div class="mbox"><b>${a}</b>${b}<br><span class="soon">Скоро</span></div>`).join('')}</div>`;
+ }else if(mtab==='clan'){
+  v.innerHTML=`<div class="mpage"><h2>Союз</h2><div class="mbox"><b>Союзы и друзья</b>Вступай в союз, общайся и делись войсками. Появится позже.<br><span class="soon">Скоро</span></div><div class="mbox"><b>Сыграть с друзьями сейчас</b>Создай комнату и отправь друзьям код.<br><button class="go" data-go="1">Открыть комнаты</button></div></div>`;
+ }else{
+  v.innerHTML=`<div class="mpage"><h2>События</h2>${[['Ранговый сезон','Рейтинг на экране загрузки и таблица лучших'],['Турнир выходного дня','Сетка 4×4, награды за места'],['Испытание недели','Особые правила, например только конница']].map(([a,b])=>`<div class="mbox"><b>${a}</b>${b}<br><span class="soon">Скоро</span></div>`).join('')}</div>`;
+ }
+}
+$('#mview').onclick=e=>{if(e.target.closest('#mgo')||e.target.closest('[data-go]'))show('#lobby')};
+$('#lback').onclick=()=>{renderMenu();show('#menu')};
+$('#mprof').onclick=()=>{$('#mbox').innerHTML=`<h2>Имя игрока</h2><div class="row" style="justify-content:center"><input type="text" id="mnm" maxlength="14" value=""></div><button class="big" data-r="mname">Сохранить</button>`;$('#mnm').value=$('#nm').value;$('#modal').classList.remove('hidden')};
+$('#modal').addEventListener('click',e=>{if(!e.target.closest('[data-r=mname]'))return;const n=$('#mnm').value.trim().slice(0,14)||'Игрок';$('#nm').value=n;try{localStorage.setItem('ac_name',n)}catch(e){}$('#modal').classList.add('hidden');menuTop()});
+$('#nm').addEventListener('change',()=>{try{localStorage.setItem('ac_name',$('#nm').value.trim())}catch(e){}});
+renderMenu();
 }
 </script>
 </body></html>
