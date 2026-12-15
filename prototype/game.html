@@ -258,7 +258,7 @@ const ROWS=[292,410,560,690].map(my);
 const FX0=mx(188)+6,FX1=mx(836)-6,FY0=my(343)+6,FY1=my(645)-6; // grass field
 const ROADX=[mx(150),mx(874)]; // vertical road from the base platforms to the castle
 const MAPIMG=new Image();MAPIMG.src='map.webp';MAPIMG.onload=()=>{bgC=null};
-const KX=[mx(242),mx(782)],TLINE=[mx(330),mx(694)],SPX=[mx(72),mx(952)],TEAMC=['#27b45a','#e8423b']; // team keep x, tower/line x, spawn plate x
+const KX=[mx(242),mx(782)],TLINE=[CX-170,CX+170],SPX=[mx(72),mx(952)],TEAMC=['#27b45a','#e8423b']; // team keep x, tower/line x, spawn plate x
 const COLORS=['#2f7bf6','#e8423b','#f2c230','#27b45a','#9b5cf0','#f07c1d','#17c6d6','#ea4c9a'];
 const CNAMES=['Синий','Красный','Жёлтый','Зелёный','Фиолетовый','Оранжевый','Бирюзовый','Розовый'];
 const AGE_N=['','I','II','III','IV'];
@@ -1281,7 +1281,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.6 · место кликом';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.7 · линии ближе к центру';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
