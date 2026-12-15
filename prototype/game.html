@@ -43,10 +43,16 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .sb.on{background:var(--gold);color:var(--ink)}
 .tm{font-family:"Russo One";padding:1px 8px;border-radius:6px;background:#2a2119}
 .tm.hold{outline:2px solid var(--gold)}
-#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+#game.vmap #panel{display:none}#game:not(.vmap) #wrap{display:none}#game:not(.vmap) #main #panel{flex:1;width:auto;height:auto;min-height:0}
+#game #grid{max-height:none;flex:1;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#tabs{background:#1a140f;padding-bottom:env(safe-area-inset-bottom)}#tabs .tab{min-height:44px;font-size:13px;padding:4px 8px}#tabs .tab.map{color:#9fe3ff}#tabs .tab.map.on{color:var(--gold)}
+#game:not(.vmap) #log{top:auto;bottom:6px;left:auto;right:8px;align-items:flex-end}#game #grid{align-content:start}
+@media (orientation:portrait){#game.vmap #wrap::after{content:'Поверни телефон горизонтально — так поле больше';position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#cfe;font-size:14px}}
+.b.nav{background:#e9d3a6;min-height:70px}.b.nav b{font-family:"Russo One";font-weight:400;font-size:16px}
 #wrap{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d2a3a}
 #cv{display:block;max-width:100%;max-height:100%}
-#log{position:absolute;left:8px;top:6px;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:70%}
+#log{position:absolute;left:8px;top:6px;z-index:2;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:70%}
 #log div{background:rgba(18,14,10,.82);padding:3px 10px;border-radius:8px;font-size:13px}
 #log .warn{background:var(--red);color:#fff}
 #big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
@@ -238,13 +244,14 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 <div id="game" class="hidden">
  <div id="top"></div>
  <div id="main">
-  <div id="wrap"><canvas id="cv"></canvas><div id="log"></div><div id="big"></div></div>
+  <div id="wrap"><canvas id="cv"></canvas><div id="big"></div></div>
   <div id="panel">
-   <div class="tabs" id="tabs"></div>
    <div id="wave"></div>
    <div id="grid"></div>
   </div>
+  <div id="log"></div>
  </div>
+ <div class="tabs" id="tabs"></div>
 </div>
 <div id="modal" class="modal hidden"><div class="box" id="mbox"></div></div>
 
@@ -613,10 +620,12 @@ function botThink(p){
 
 /* ---------- render ---------- */
 const cv=$('#cv'),ctx=cv.getContext('2d');let sc=1,bgC=null;
+// the battlefield view shows only the field (no islands, no base platforms)
+const VX=FX0-40,VY=FY0-92,VW=FX1+40-VX,VH=FY1+18-VY;
 function fit(){
  const w=$('#wrap'),ww=w.clientWidth,wh=w.clientHeight;if(!ww||!wh)return;
- const s=Math.min(ww/W,wh/H),dpr=Math.min(2,devicePixelRatio||1);
- cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.width=W*s*dpr|0;cv.height=H*s*dpr|0;sc=s*dpr;bgC=null;for(const k in SPR)delete SPR[k];
+ const s=Math.min(ww/VW,wh/VH),dpr=Math.min(2,devicePixelRatio||1);
+ cv.style.width=VW*s+'px';cv.style.height=VH*s+'px';cv.width=VW*s*dpr|0;cv.height=VH*s*dpr|0;sc=s*dpr;bgC=null;for(const k in SPR)delete SPR[k];
 }
 const ro=new ResizeObserver(fit);
 // seeded random so every phone draws the same map
@@ -644,7 +653,7 @@ function house(c,x,y,w,h,roof,R){
  c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;for(let i=1;i<4;i++){c.beginPath();c.moveTo(x-w/2+i*w/4,y-h/2);c.lineTo(x-w/2+i*w/4-2,y-h/2+h*.38);c.stroke()}
 }
 function drawBg(){
- bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const c=bgC.getContext('2d');c.setTransform(sc,0,0,sc,0,0);
+ bgC=document.createElement('canvas');bgC.width=cv.width;bgC.height=cv.height;const c=bgC.getContext('2d');c.setTransform(sc,0,0,sc,-VX*sc,-VY*sc);
  if(MAPIMG.complete&&MAPIMG.naturalWidth){c.drawImage(MAPIMG,0,MY0,1024,H/MS_,0,0,W,H);
   for(const t of [0,1]){const x0=KX[t]+(t?-1:1)*125;c.fillStyle='#9a9384';c.fillRect(x0-30,CY-78,60,156);c.strokeStyle='#6f6a60';c.lineWidth=1.5;
    for(let yy=CY-78;yy<=CY+78;yy+=13){c.beginPath();c.moveTo(x0-30,yy);c.lineTo(x0+30,yy);c.stroke()}for(let yy=CY-78;yy<CY+78;yy+=13)for(let k=0;k<3;k++){const xx=x0-30+(((yy-CY)/13|0)%2?10:0)+k*20;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx,yy+13);c.stroke()}
@@ -828,7 +837,7 @@ function hearts(o){const t=performance.now()/1000+o.id*.37;ctx.save();ctx.shadow
  ctx.restore()}
 function draw(){
  if(!cv.width)fit();if(!bgC)drawBg();
- ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgC,0,0);ctx.setTransform(sc,0,0,sc,0,0);ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgC,0,0);ctx.setTransform(sc,0,0,sc,-VX*sc,-VY*sc);ctx.lineJoin='round';ctx.lineCap='round';
  // center glow
  // centre line takes the colour of the team that crossed it
  {const L_=G.lines||[-1,-1],dash=performance.now()/50;
@@ -867,9 +876,9 @@ function draw(){
   ctx.strokeText(tx,s.x,ny);ctx.fillStyle=p===me?'#ffe37a':'#fff';ctx.fillText(tx,s.x,ny);ctx.fillStyle=p.color;ctx.fillRect(s.x-32,s.y-54,64,5)}
  // scoreboard: team timers with their players (age shown)
  for(const t of [0,1]){const ps=G.act.filter(p=>p.team===t),x0=t?CX+14:CX-14,al=t?'left':'right';ctx.textAlign=al;ctx.textBaseline='top';
-  ctx.fillStyle='rgba(10,15,22,.72)';const bw=260,bh=34+ps.length*22;ctx.fillRect(t?CX:CX-bw,6,bw,bh);
-  ctx.font='bold 24px "Russo One",sans-serif';ctx.fillStyle=t?'#ff8a7a':'#7ee39a';ctx.fillText((t?'Красные ':'Зелёные ')+fmt(G.timer[t]),x0,10);
-  ctx.font='bold 16px "PT Sans",sans-serif';ps.forEach((p,i)=>{ctx.fillStyle=p.alive?p.color:'#777';ctx.fillText(p.name+' · эпоха '+AGE_N[p.age],x0,40+i*22)})}
+  ctx.fillStyle='rgba(10,15,22,.72)';const bw=230,bh=26+ps.length*15,y0=VY+3;ctx.fillRect(t?CX:CX-bw,y0,bw,bh);
+  ctx.font='bold 19px "Russo One",sans-serif';ctx.fillStyle=t?'#ff8a7a':'#7ee39a';ctx.fillText((t?'Красные ':'Зелёные ')+fmt(G.timer[t]),x0,y0+3);
+  ctx.font='bold 13px "PT Sans",sans-serif';ps.forEach((p,i)=>{ctx.fillStyle=p.alive?p.color:'#777';ctx.fillText(p.name+' · эпоха '+AGE_N[p.age],x0,y0+25+i*15)})}
  ctx.textBaseline='middle';
  for(const u of G.units)if(u.hp<u.max)bar(u.x,u.y-u.r*2.6,u.r*2.6,u.hp/u.max,u.team===me.team?'#6ee05a':'#ff6b4a');
  // projectiles
@@ -885,8 +894,9 @@ function draw(){
 }
 
 /* ---------- UI ---------- */
-let tab='units',refs=[];
-const TABS=[['units','Войска'],['tc','Ратуша'],['atk','Атака'],['up','Улучшения']];
+let tab='map',refs=[];
+const TABS=[['map','⚔ Поле боя'],['tc','Ратуша'],['inf','Казарма'],['rng','Стрельбище'],['cav','Конюшня'],['sie','Мастерская'],['atk','Атака'],['up','Улучшения']];
+const TIER_N={inf:'Пехота',rng:'Стрелки',cav:'Конница'};
 function btn(html,onTap,upd,onHold){
  const b=document.createElement('button');b.className='b';b.innerHTML=html.replace('<small>','<i class="st"></i><small>');
  let ht=null,held=false;
@@ -897,15 +907,19 @@ function btn(html,onTap,upd,onHold){
  refs.push({b,upd,st:b.querySelector('.st')});return b;
 }
 function sec(t){const d=document.createElement('div');d.className='sec';d.textContent=t;return d}
-function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab${tab===k?' on':''}" data-t="${k}">${t}</button>`).join('')}
-$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderTabs();renderGrid()};
+function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab${k==='map'?' map':''}${tab===k?' on':''}" data-t="${k}">${t}</button>`).join('');$('#game').classList.toggle('vmap',tab==='map')}
+function setTab(t){tab=t;renderTabs();renderGrid();if(t==='map')requestAnimationFrame(fit)}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
 function renderGrid(){
  const g=$('#grid');g.innerHTML='';refs=[];const p=me;
- if(tab==='units'){
-  for(const bk of ['inf','rng','cav','sie','hero']){
-   const list=bk==='hero'?[p.fac.hero]:UN.filter(d=>d.b===bk);g.appendChild(sec(BNAME[bk]));
-   for(const d of list)g.appendChild(btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''},()=>act('unbuy',d.k)));
-  }
+ const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''});
+ const tierBtn=c=>btn(`<b>Уровень: ${TIER_N[c]}</b><span class="c"></span><small>+15% здоровья и урона · 50 / 350 / 1000</small>`,()=>act('tier',c),b=>{const t=p.up[c];b.querySelector('.c').textContent=t>=3?'Уровень 3/3':`Ур. ${t+1}: ${TIER_COST[t]} з`;const r=tierReason(p,c);b.classList.toggle('dis',r!==null);return r||''});
+ const navBtn=k=>{const b=document.createElement('button');b.className='b nav';b.innerHTML=`<b>${BNAME[k]||TABS.find(t=>t[0]===k)[1]}</b><small>${k==='atk'?'Засада, саботаж, подкрепление…':k==='up'?'Кузница и университет':UN.filter(d=>d.b===k).map(d=>d.name).join(', ')}</small>`;b.onclick=()=>setTab(k);return b};
+ if(tab==='map')return;
+ if(['inf','rng','cav','sie'].includes(tab)){
+  g.appendChild(sec(BNAME[tab]+' · купленные войска остаются и выходят каждую волну'));
+  for(const d of UN.filter(d=>d.b===tab))g.appendChild(unitBtn(d));
+  if(TIER_N[tab]){g.appendChild(sec('Улучшение'));g.appendChild(tierBtn(tab))}
  }else if(tab==='tc'){
   g.appendChild(sec('Ратуша'));
   g.appendChild(btn(`<b>Новая эпоха</b><span class="c"></span><small>Открывает войска и умения</small>`,()=>act('age'),b=>{
@@ -913,12 +927,15 @@ function renderGrid(){
    const a=AGE_UP[p.age+1];c.textContent=`Эпоха ${AGE_N[p.age+1]}: ${a.cost} з, ${a.time} с`;
    if(p.res){b.classList.add('dis');return fmt(p.res.left)}b.classList.toggle('dis',p.gold<a.cost);return ''}));
   for(const a of AB.filter(a=>a.tab==='tc'))g.appendChild(abBtn(a));
+  g.appendChild(sec('Герой'));g.appendChild(unitBtn(p.fac.hero));
+  g.appendChild(sec('Здания'));
+  for(const k of ['inf','rng','cav','sie','atk','up'])g.appendChild(navBtn(k));
  }else if(tab==='atk'){
   g.appendChild(sec('Атакующие умения'));
   for(const a of AB.filter(a=>a.tab==='atk'))g.appendChild(abBtn(a));
  }else{
   g.appendChild(sec('Кузница: уровни войск (+15% здоровья и урона)'));
-  for(const [c,n] of [['inf','Пехота'],['rng','Стрелки'],['cav','Конница']])g.appendChild(btn(`<b>${n}</b><span class="c"></span><small>50 / 350 / 1000, эпохи II–IV</small>`,()=>act('tier',c),b=>{const t=p.up[c];b.querySelector('.c').textContent=t>=3?'Уровень 3/3':`Ур. ${t+1}: ${TIER_COST[t]} з`;const r=tierReason(p,c);b.classList.toggle('dis',r!==null);return r||''}));
+  for(const c of ['inf','rng','cav'])g.appendChild(tierBtn(c));
   g.appendChild(btn(`<b>Кольчуга</b><span class="c"></span><small>−6% урона по войскам за уровень</small>`,()=>act('tier','armor'),b=>{const t=p.up.armor;b.querySelector('.c').textContent=t>=4?'Уровень 4/4':`Ур. ${t+1}: ${ARMOR_COST[t]} з`;const r=tierReason(p,'armor');b.classList.toggle('dis',r!==null);return r||''}));
   g.appendChild(sec('Университет (эпоха IV)'));
   for(const x of UNI)g.appendChild(btn(`<b>${x.name}</b><span class="c">${x.cost} з</span><small>${x.info}</small>`,()=>act('uni',x.k),b=>{const r=uniReason(p,x);b.classList.toggle('dis',r!==null);return r||''}));
@@ -982,7 +999,7 @@ function endGame(team,reason,kicked){
  const win=team===me.team&&!kicked;
  if(!G.statDone){G.statDone=1;MS.add(win)}
  $('#mbox').innerHTML=`<h2>${win?'Победа!':'Поражение'}</h2><p>${reason}</p><p style="color:var(--mut)">Время боя ${fmt(G.time)}. Рейтинг: появится в ранговом режиме.</p><button class="big" data-r="lobby">${NET.on?'В комнату':'В меню'}</button>`;
- $('#modal').classList.remove('hidden');$('#big').innerHTML='';
+ $('#modal').classList.remove('hidden');$('#big').innerHTML='';if(tab!=='map')setTab('map');
 }
 $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-r=lobby]');if(b){$('#modal').classList.add('hidden');if(NET.on){if(NET.host&&G&&G.phase!=='end')return;backToRoom()}else{G=null;renderMenu();show('#menu')}}});
 
@@ -1261,7 +1278,7 @@ function startMatch(cfg){
  const row=p=>`<div class="pl"><span class="sw" style="background:${p.color}"></span><div><b>${p.slot+1}. ${esc(p.name)}${p===me?' (ты)':''}</b><small>${p.fac.name} · ${p.human?'Рейтинг —':'бот'}</small></div></div>`;
  $('#tL').innerHTML=G.act.filter(p=>p.team===0).map(row).join('');$('#tR').innerHTML=G.act.filter(p=>p.team===1).map(row).join('');
  $('#modal').classList.add('hidden');show('#loading');
- const go=()=>{if(!G||!$('#game').classList.contains('hidden'))return;clearTimeout(lt);show('#game');tab='units';renderTabs();renderGrid();fit();bgC=null;ro.observe($('#wrap'));log('Ты — позиция '+(me.slot+1)+', '+me.fac.name)};
+ const go=()=>{if(!G||!$('#game').classList.contains('hidden'))return;clearTimeout(lt);show('#game');tab='map';renderTabs();renderGrid();fit();bgC=null;ro.observe($('#wrap'));log('Ты — позиция '+(me.slot+1)+', '+me.fac.name)};
  const lt=setTimeout(go,3500);$('#loading').onclick=go;
 }
 
@@ -1280,7 +1297,7 @@ function frame(now){
  const rdt=Math.min(.1,(now-last)/1000);last=now;
  if(G&&!$('#game').classList.contains('hidden')){
   if(NET.on&&!NET.host)clientAdvance(rdt);
-  draw();
+  if(tab==='map')draw();
   if((uiT-=rdt)<=0){uiT=.25;topBar();refresh();bigOverlay()}
  }
  requestAnimationFrame(frame);
@@ -1290,7 +1307,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.9';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.10 · экраны зданий';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
