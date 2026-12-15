@@ -152,6 +152,9 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .ucard{background:linear-gradient(#fff6dc,#ecd9a8);border-radius:12px;padding:6px;text-align:center;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);border:3px solid #fff3cf}
 .ucard img{width:88px;height:88px;margin-top:-8px!important;margin-bottom:-10px!important;display:block;margin:0 auto}
+.ucard img.por{width:112px;height:112px;border-radius:10px;margin:0 auto 4px!important;border:2px solid #8a6a2a;object-fit:cover}.ucard i{display:block;font-style:normal;font-size:11px;color:#8a5a00;font-weight:700}
+.b .ic.por{width:54px;height:54px;border-radius:9px;border:2px solid #8a6a2a;top:5px;right:5px;object-fit:cover}.b:has(.por) b{padding-right:58px}.b:has(.por){min-height:70px}
+.fpic{width:34px;height:34px;border-radius:7px;border:2px solid #e9c46a;object-fit:cover;vertical-align:middle;flex:none}
 .ucard b{display:block;font-size:13px;line-height:1.15}
 .ucard small{display:block;font-size:12px;color:#6a5434}
 .ucard .ag{display:inline-block;background:#3a6fd8;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700}
@@ -305,6 +308,8 @@ const FACT=[
  {k:'steppe',name:'Степные кланы',perk:'Конница +15% скорости',hero:{name:'Хан',info:'Быстрый, сильный удар',hp:720,dmg:32,range:12,spd:62,cd:1.3,r:11,bonus:{rng:1.5,sie:1.5}}},
  {k:'isle',name:'Островной орден',perk:'Стрелки +15% дальности',hero:{name:'Мастер клинка',info:'Бьёт всех вокруг',hp:950,dmg:28,range:12,spd:30,cd:1.4,r:11,splash:30}},
 ];
+// hero portraits (pictures from Maks, shrunk to 256 px)
+const HPIC=k=>'heroes/'+k+'.webp';
 FACT.forEach(f=>Object.assign(f.hero,{k:'hero',cls:'hero',cost:500,age:3,pop:1,limit:1,b:'hero'}));
 
 const UN=[
@@ -1037,7 +1042,7 @@ function drawGar(){
 let garN=-1;
 function renderGrid(){
  const g=$('#grid');g.innerHTML='';refs=[];const p=me;
- const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''},null,true);
+ const unitBtn=d=>btn(`<img class="ic${d.cls==='hero'?' por':''}" src="${d.cls==='hero'?HPIC(p.fac.k):icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''},null,true);
  const tierBtn=c=>btn(`<b>Уровень: ${TIER_N[c]}</b><span class="c"></span><small>+15% здоровья и урона · 50 / 350 / 1000</small>`,()=>act('tier',c),b=>{const t=p.up[c];b.querySelector('.c').textContent=t>=3?'Уровень 3/3':`Ур. ${t+1}: ${TIER_COST[t]} з`;const r=tierReason(p,c);b.classList.toggle('dis',r!==null);return r||''});
  const navBtn=k=>{const b=document.createElement('button');b.className='b nav';b.innerHTML=`<b>${BNAME[k]||TABS.find(t=>t[0]===k)[1]}</b><small>${k==='gar'?'Расставь своё войско: так оно и выйдет на поле':k==='atk'?'Засада, саботаж, подкрепление…':k==='up'?'Кузница и университет':UN.filter(d=>d.b===k).map(d=>d.name).join(', ')}</small>`;b.onclick=()=>setTab(k);return b};
  if(tab==='map')return;
@@ -1220,7 +1225,7 @@ function seatRow(s){
   return `<div class="seat${canSit?' sit':''}"${canSit?` data-a="move" data-s="${s}"`:''}>${no}${tog}<span class="nm" style="color:#9fb6cc">${closed?'Место закрыто':'Место открыто'}${canSit?'<small>нажми, чтобы сесть сюда</small>':''}</span>${act}</div>`;
  }
  const mine=x.t==='h'&&x.id===NET.id,can=host||mine;
- const fac=`<select data-a="fac" data-s="${s}" ${can?'':'disabled'}><option value="-1">Случайная</option>${FACT.map((f,i)=>`<option value="${i}"${x.fac===i?' selected':''}>${f.name}</option>`).join('')}</select>`;
+ const fac=(x.fac>=0?`<img class="fpic" src="${HPIC(FACT[x.fac].k)}" alt="" title="${FACT[x.fac].hero.name}">`:'')+`<select data-a="fac" data-s="${s}" ${can?'':'disabled'}><option value="-1">Случайная</option>${FACT.map((f,i)=>`<option value="${i}"${x.fac===i?' selected':''}>${f.name}</option>`).join('')}</select>`;
  const team=`<select data-a="team" data-s="${s}" ${can?'':'disabled'}><option value="0"${s<4?' selected':''}>Зелёные</option><option value="1"${s>=4?' selected':''}>Красные</option></select>`;
  const pos=`<select data-a="move" data-s="${s}" ${can?'':'disabled'}>${[0,1,2,3,4,5,6,7].filter(t=>t===s||(!L.seats[t]&&!L.closed[t])).map(t=>`<option value="${t}"${t===s?' selected':''}>Место ${t+1}</option>`).join('')}</select>`;
  const used=L.seats.map((y,i)=>i!==s&&y&&y.col>=0?y.col:-1);
@@ -1440,7 +1445,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.20';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.21 · герои';$('#ver').textContent='Версия '+VERSION;
 // tell the player when a newer build is out (checked on the main menu)
 function checkUpdate(){if(!$('#menu')||$('#menu').classList.contains('hidden'))return;
  fetch('https://raw.githubusercontent.com/Dweeb2007/age-clash/play/prototype/version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -1488,7 +1493,7 @@ function renderMenu(){
   <div class="road"><div class="rw"><span>Путь наград</span><span>${P.r} / ${next}</span></div><div class="bar"><i style="width:${next>prev?Math.min(100,(P.r-prev)/(next-prev)*100):100}%"></i></div><div class="rw"><span>Побед: ${P.s.w}</span><span>Поражений: ${P.s.l}</span></div></div></div></div>`;
   requestAnimationFrame(()=>drawArena($('#acv')));
  }else if(mtab==='units'){
-  const card=(d,p,hero)=>`<div class="ucard${hero?' hero':''}"><img alt="" src="${icon(d,p)}"><b>${d.name}</b><small>${d.cost} з · <span class="ag">Эп. ${['','I','II','III','IV'][d.age]}</span></small><small>${d.info}</small></div>`;
+  const card=(d,p,hero)=>`<div class="ucard${hero?' hero':''}"><img alt="" ${hero?`class="por" src="${HPIC(p.fac.k)}"`:`src="${icon(d,p)}"`}>${hero?`<i>${p.fac.name}</i>`:''}<b>${d.name}</b><small>${d.cost} з · <span class="ag">Эп. ${['','I','II','III','IV'][d.age]}</span></small><small>${d.info}</small></div>`;
   v.innerHTML=`<div class="mpage"><h2>Войска</h2><div class="mcards">${UN.map(d=>card(d,FAKE[0])).join('')}</div><h2>Герои фракций</h2><div class="mcards">${FACT.map(f=>card(f.hero,{color:'#27b45a',slot:92,fac:f},1)+'').join('')}</div></div>`;
  }else if(mtab==='shop'){
   v.innerHTML=`<div class="mpage"><h2>Магазин</h2>${[['Набор новичка','Золото и кристаллы на старте'],['Облик донжона','Новые флаги и крыши для замка'],['Знамёна героев','Особые цвета для твоих героев']].map(([a,b])=>`<div class="mbox"><b>${a}</b>${b}<br><span class="soon">Скоро</span></div>`).join('')}</div>`;
