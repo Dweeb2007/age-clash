@@ -262,7 +262,7 @@ const KX=[mx(242),mx(782)],TLINE=[CX-170,CX+170],SPX=[mx(72),mx(952)],TEAMC=['#2
 const COLORS=['#2f7bf6','#e8423b','#f2c230','#27b45a','#9b5cf0','#f07c1d','#17c6d6','#ea4c9a'];
 const CNAMES=['Синий','Красный','Жёлтый','Зелёный','Фиолетовый','Оранжевый','Бирюзовый','Розовый'];
 const AGE_N=['','I','II','III','IV'];
-const AGE_UP={2:{cost:250,time:45},3:{cost:750,time:120},4:{cost:1500,time:150}};
+const AGE_UP={2:{cost:250,time:45},3:{cost:450,time:120},4:{cost:750,time:150}};
 const BOTN=['Торвальд','Мирон','Сарай','Ильда','Борей','Кайра','Огнеслав','Тамир'];
 
 const FACT=[
@@ -279,10 +279,9 @@ const UN=[
  {k:'maa',name:'Латник',b:'inf',cost:110,age:3,cls:'inf',hp:170,dmg:13,range:10,spd:28,cd:1.2,pop:1,r:7,rArmor:.55,info:'Броня от стрел'},
  {k:'archer',name:'Лучник',b:'rng',cost:80,age:1,cls:'rng',hp:55,dmg:6,range:130,spd:32,cd:1.4,pop:1,r:6,bonus:{inf:1.4},info:'×1.4 по пехоте'},
  {k:'xbow',name:'Арбалетчик',b:'rng',cost:110,age:2,cls:'rng',hp:70,dmg:13,range:140,spd:30,cd:2,pop:1,r:6,bonus:{cav:1.4,hero:1.4},pierce:1,info:'Пробивает броню'},
- {k:'scout',name:'Разведчик',b:'cav',cost:100,age:1,cls:'cav',hp:110,dmg:7,range:10,spd:62,cd:1,pop:2,r:8,bonus:{rng:2,sie:2},info:'Быстрый, ×2 по стрелкам'},
  {k:'horse',name:'Всадник',b:'cav',cost:130,age:2,cls:'cav',hp:160,dmg:11,range:10,spd:56,cd:1.1,pop:2,r:8,bonus:{rng:2,sie:2},info:'×2 по стрелкам и осаде'},
  {k:'lancer',name:'Улан',b:'cav',cost:220,age:3,cls:'cav',hp:240,dmg:22,range:12,spd:58,cd:1.4,pop:2,r:9,bonus:{rng:1.5},info:'Тяжёлая конница'},
- {k:'ram',name:'Таран',b:'sie',cost:200,age:2,cls:'sie',hp:350,dmg:70,range:14,spd:22,cd:2,pop:3,r:11,onlyBld:1,bld:1,rArmor:.2,info:'Бьёт только здания'},
+ {k:'ram',name:'Таран',b:'sie',cost:200,age:2,cls:'sie',hp:350,dmg:70,range:14,spd:22,cd:2,pop:3,r:11,max:2,onlyBld:1,bld:1,rArmor:.2,info:'Макс. 2. Бьёт только здания'},
  {k:'mang',name:'Камнемёт',b:'sie',cost:450,age:3,cls:'sie',hp:200,dmg:24,range:220,spd:22,cd:4,pop:5,r:10,splash:40,bld:.6,info:'Урон по площади'},
  {k:'spring',name:'Стреломёт',b:'sie',cost:300,age:3,cls:'sie',hp:180,dmg:45,range:210,spd:24,cd:3,pop:7,r:10,bonus:{sie:3,cav:1.5},info:'Против осады и конницы'},
  {k:'bomb',name:'Бомбарда',b:'sie',cost:350,age:4,cls:'sie',hp:260,dmg:90,range:240,spd:20,cd:5,pop:3,r:10,bld:2.5,gun:1,info:'Сносит стены'},
@@ -368,6 +367,7 @@ function buyReason(p,k){
  const d=gdef(p,k);
  if(p.age<d.age)return 'Эпоха '+AGE_N[d.age];
  if(d.limit&&heroCount(p)>=d.limit)return 'лимит 1';
+ if(d.max&&(p.q[k]||0)>=d.max)return 'лимит '+d.max;
  if(qPop(p)+d.pop>200)return 'нет места';
  if(p.gold<d.cost)return '';
  return null;
@@ -410,7 +410,9 @@ function kickAfk(p){
 function spawnWave(p){
  if(!p.alive)return;
  const heroOut=G.units.some(u=>u.owner===p&&u.def.cls==='hero'&&!u.dead);
- const keys=[];for(const k in p.q)if(!(k==='hero'&&heroOut))for(let i=0;i<p.q[k];i++)keys.push(k);
+ const keys=[];for(const k in p.q){if(k==='hero'&&heroOut)continue;let n=p.q[k];const mx=gdef(p,k).max;
+  if(mx)n=Math.min(n,mx-G.units.filter(u=>u.owner===p&&u.def.k===k&&!u.dead).length); // e.g. at most 2 rams on the field
+  for(let i=0;i<n;i++)keys.push(k)}
  if(!Object.keys(p.q).length){
   if(!p.bot){p.empty++;
    if(G.opts.afk&&p.empty>=3){if(!NET.on){endGame(1-p.team,'Ты исключён за бездействие: три волны без войск.',true);return}kickAfk(p)}
@@ -573,10 +575,11 @@ function step(dt){
  // center
  const c=[0,0];for(const u of G.units)if(u.team===0?u.x>CX:u.x<CX)c[u.team]++; // units across the centre line
  let ctl=G.ctl;if(c[0]&&!c[1])ctl=0;else if(c[1]&&!c[0])ctl=1;else if(c[0]>=2*c[1]&&c[0]>=6)ctl=0;else if(c[1]>=2*c[0]&&c[1]>=6)ctl=1;
- // outer line on side t: turns the enemy's colour while enemy troops are past it
- if(!G.lines)G.lines=[0,1];
- for(const t of [0,1]){const e=1-t,past=G.units.some(u=>u.team===e&&(t===0?u.x<TLINE[0]:u.x>TLINE[1])),own=G.units.some(u=>u.team===t&&(t===0?u.x<TLINE[0]:u.x>TLINE[1])&&Math.abs(u.x-TLINE[t])<200);
-  if(past&&G.lines[t]!==e){G.lines[t]=e;say(t?'Зелёные прошли линию красных':'Красные прошли линию зелёных',{wt:t})}else if(!past&&G.lines[t]!==t)G.lines[t]=t}
+ // outer line on side t: neutral (-1) until the enemy gets past it while no defenders stand there;
+ // once the defenders push them back past it, it is neutral again
+ if(!G.lines)G.lines=[-1,-1];
+ for(const t of [0,1]){const e=1-t,behind=u=>t===0?u.x<TLINE[0]:u.x>TLINE[1],past=G.units.some(u=>u.team===e&&behind(u)),own=G.units.some(u=>u.team===t&&behind(u)&&Math.abs(u.x-TLINE[t])<200);
+  if(past&&!own&&G.lines[t]!==e){G.lines[t]=e;say(t?'Зелёные прошли линию красных':'Красные прошли линию зелёных',{wt:t})}else if(!past&&G.lines[t]!==-1)G.lines[t]=-1}
  // switch only after the new state holds for 2 s, so the line doesn't flicker
  if(ctl!==G.ctl){if(G.ctlC!==ctl){G.ctlC=ctl;G.ctlT=0}G.ctlT+=dt;if(G.ctlT>=2){G.ctl=ctl;if(ctl>=0)say('',{ctl})}}else G.ctlC=ctl;
  ctl=G.ctl;G.cc=c;
@@ -699,7 +702,7 @@ function drawBg(){
  const pts=[];for(let i=0;i<500&&pts.length<110;i++){const x=R()*W,y=R()*H;if(free(x,y))pts.push([x,y])}
  pts.sort((a,b)=>a[1]-b[1]);for(const [x,y] of pts)R()<.2?rock(c,x,y,7+R()*5,R):tree(c,x,y,11+R()*7,R);
  // tower lines: crossing the enemy's line pays extra gold
- for(const t of [0,1]){c.strokeStyle=t?'rgba(255,110,90,.85)':'rgba(80,220,120,.85)';c.lineWidth=4;c.setLineDash([14,10]);c.beginPath();c.moveTo(TLINE[t],112);c.lineTo(TLINE[t],H-112);c.stroke();c.setLineDash([])}
+ for(const t of [0,1]){c.strokeStyle='rgba(244,240,224,.85)';c.lineWidth=4;c.setLineDash([14,10]);c.beginPath();c.moveTo(TLINE[t],112);c.lineTo(TLINE[t],H-112);c.stroke();c.setLineDash([])}
  // spawn squares (paved)
  for(const p of G.act){const s=p.spawn;c.fillStyle='#8d877c';c.fillRect(s.x-32,s.y-54,64,108);
   c.strokeStyle='#6b665d';c.lineWidth=1.5;for(let i=-54;i<=54;i+=12){c.beginPath();c.moveTo(s.x-32,s.y+i);c.lineTo(s.x+32,s.y+i);c.stroke()}
@@ -817,14 +820,20 @@ function towerDraw(tm){
  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.moveTo(x,y-46);ctx.lineTo(x+19,y-20);ctx.lineTo(x,y-20);ctx.closePath();ctx.fill();
  ctx.restore();
 }
+// floating glowing hearts around units that are being healed
+function heart(x,y,sz){ctx.beginPath();ctx.moveTo(x,y+sz*.35);ctx.bezierCurveTo(x-sz*1.1,y-sz*.4,x-sz*.45,y-sz*1.05,x,y-sz*.45);ctx.bezierCurveTo(x+sz*.45,y-sz*1.05,x+sz*1.1,y-sz*.4,x,y+sz*.35);ctx.closePath();ctx.fill()}
+function hearts(o){const t=performance.now()/1000+o.id*.37;ctx.save();ctx.shadowColor='#ff2d55';ctx.shadowBlur=12;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+ for(let i=0;i<2;i++){const ph=(t*.8+i*.5)%1,a=Math.sin(ph*Math.PI);ctx.globalAlpha=a*.95;ctx.fillStyle='#ff5c7a';
+  heart(o.x+Math.sin(t*2+i*3)*o.r*1.2,o.y-o.r*.4-ph*o.r*3,8+o.r*.2);ctx.stroke()}
+ ctx.restore()}
 function draw(){
  if(!cv.width)fit();if(!bgC)drawBg();
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgC,0,0);ctx.setTransform(sc,0,0,sc,0,0);ctx.lineJoin='round';ctx.lineCap='round';
  // center glow
  // centre line takes the colour of the team that crossed it
- {const L_=G.lines||[0,1],dash=performance.now()/50;
+ {const L_=G.lines||[-1,-1],dash=performance.now()/50;
   const line=(x,col)=>{ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x,FY0);ctx.lineTo(x,FY1);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=6;ctx.setLineDash([22,10]);ctx.lineDashOffset=-dash;ctx.beginPath();ctx.moveTo(x,FY0);ctx.lineTo(x,FY1);ctx.stroke();ctx.setLineDash([])};
-  line(TLINE[0],TEAMC[L_[0]]);line(TLINE[1],TEAMC[L_[1]]);if(G.ctl<0)line(CX,'#f4f0e0')}
+  const lc=v=>v<0?'#f4f0e0':TEAMC[v];line(TLINE[0],lc(L_[0]));line(TLINE[1],lc(L_[1]));if(G.ctl<0)line(CX,'#f4f0e0')}
  if(G.ctl>=0){const t=performance.now()/500,col=TEAMC[G.ctl];ctx.fillStyle=G.ctl===0?'rgba(40,200,90,.12)':'rgba(255,80,60,.12)';ctx.fillRect(G.ctl===0?CX:FX0,FY0,CX-FX0,FY1-FY0);
   ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(CX,FY0);ctx.lineTo(CX,FY1);ctx.stroke();
   ctx.strokeStyle=col;ctx.lineWidth=8;ctx.setLineDash([26,12]);ctx.lineDashOffset=-t*20;ctx.beginPath();ctx.moveTo(CX,FY0);ctx.lineTo(CX,FY1);ctx.stroke();ctx.setLineDash([])}
@@ -837,6 +846,7 @@ function draw(){
  for(const [,t,o] of items){
   if(t===0)keep(o);else if(t===1)towerDraw(o);
   else if(t===2){const s=sprite(o);if(o.stun>0)ctx.globalAlpha=.55;ctx.drawImage(s.c,o.x-s.w/2,o.y-s.w/2-o.r*.3,s.w,s.w);ctx.globalAlpha=1;
+   if(o.owner&&o.owner.healUntil>G.time)hearts(o);
    if(o.stun>0){ctx.strokeStyle='#ddd';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(o.x,o.y-o.r*2.4,4,0,7);ctx.stroke()}}
   else{const s=o,bob=Math.sin(performance.now()/400+s.x)*2;
    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(s.x,s.y+14,40,8,0,0,7);ctx.fill();
@@ -1208,7 +1218,7 @@ const r1=v=>Math.round(v*10)/10;
 function snap(){
  const P=G.act.map(p=>({s:p.slot,g:Math.floor(p.gold),a:p.age,r:p.res?[p.res.to,r1(p.res.left),p.res.total]:0,q:p.q,au:p.auto?1:0,up:p.up,un:p.uni,cd:p.cds,us:p.used,c:p.cnt,al:p.alive?1:0,po:p.pop,
   hu:r1(p.healUntil),bu:r1(p.boostUntil),kh:Math.ceil(p.keep.hp),th:Math.ceil(p.tower.hp),b:p.bot?1:0,ack:p.ack||0,off:p.off?1:0,o2:p.off2?1:0}));
- return {g:[G.phase,r1(G.cd),r1(G.time),r1(G.waveT),G.pair,r1(G.timer[0]),r1(G.timer[1]),G.ctl,(G.lines||[0,1]).join('')],P,
+ return {g:[G.phase,r1(G.cd),r1(G.time),r1(G.waveT),G.pair,r1(G.timer[0]),r1(G.timer[1]),G.ctl,(G.lines||[-1,-1]).map(v=>v<0?'n':v).join('')],P,
   U:G.units.map(u=>[u.id,u.owner.slot,u.def.k,Math.round(u.x),Math.round(u.y),Math.ceil(u.hp),Math.ceil(u.max),u.face>0?1:-1,u.stun>0?1:0]),
   R:G.proj.map(p=>[Math.round(p.x),Math.round(p.y),Math.round(p.tx),Math.round(p.ty),PK.indexOf(p.kind)]),
   S:G.ships.map(s=>[s.owner.slot,Math.round(s.x),Math.round(s.y)]),
@@ -1218,7 +1228,7 @@ function snap(){
 }
 function applySnap(S){
  const [ph,cd,time,waveT,pair,t0,t1,ctl,ln_]=S.g;
- Object.assign(G,{phase:ph,cd,time,waveT,pair,timer:[t0,t1],ctl,lines:ln_?[+ln_[0],+ln_[1]]:[0,1]});
+ Object.assign(G,{phase:ph,cd,time,waveT,pair,timer:[t0,t1],ctl,lines:ln_?[...ln_].map(c=>c==='n'?-1:+c):[-1,-1]});
  for(const a of S.P){const p=G.players[a.s];if(!p)continue;const oldAge=p.age;
   Object.assign(p,{gold:a.g,age:a.a,res:a.r?{to:a.r[0],left:a.r[1],total:a.r[2]}:null,q:a.q,auto:!!a.au,up:a.up,uni:a.un,cds:a.cd,used:a.us,cnt:a.c,alive:!!a.al,pop:a.po,healUntil:a.hu,boostUntil:a.bu,bot:!!a.b,off:!!a.off,off2:!!a.o2});
   p.keep.hp=a.kh;p.tower.hp=a.th;
@@ -1280,7 +1290,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.8 · армия остаётся';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.9';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
