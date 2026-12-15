@@ -969,7 +969,7 @@ function fieldHud(){
  w.innerHTML=`<small>${G.phase==='countdown'?'ДО СТАРТА · ТВОЯ ВОЛНА':'ТВОЯ ВОЛНА ЧЕРЕЗ'}</small><b>${fmt(nw)}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,100-nw/per*100))}%"></i></div>`;
 }
 /* ---------- garrison: arrange the army on a stone pad ---------- */
-const GI={};let garSel=new Set(),garDrag=null,garPad=null;
+const GI={};let garSel=new Set(),garDrag=null,garPad=null,garTap={t:0,k:''};
 function garImg(d,p){const src=icon(d,p);if(!GI[src]){const im=new Image();im.onload=drawGar;im.src=src;GI[src]=im}return GI[src]}
 function garUnits(){const p=me,list=[];formFill(p);for(const k in p.q){const d=gdef(p,k);for(let i=0;i<p.q[k];i++)list.push({k,i,d,f:p.form[k][i]})}return list}
 function garrison(g){
@@ -980,7 +980,11 @@ function garrison(g){
  const toF=(x,y)=>{const P=garPad;return [((x-P.x)/P.w)*2-1,((y-P.y)/P.h)*2-1]};
  const hit=(x,y)=>{const P=garPad;let best=null,bd=(P.us*.7)**2;for(const u of garUnits()){const ux=P.x+(u.f[0]+1)/2*P.w,uy=P.y+(u.f[1]+1)/2*P.h,d=(ux-x)**2+(uy-y)**2;if(d<bd){bd=d;best=u}}return best};
  cv.addEventListener('pointerdown',e=>{if(!garPad)return;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e),u=hit(x,y);
-  if(u){const id=u.k+':'+u.i;if(!garSel.has(id)){garSel.clear();garSel.add(id)}garDrag={mode:'move',last:toF(x,y)}}
+  if(u){const id=u.k+':'+u.i,now=performance.now();
+   // double tap / double click on a unit selects every unit of that type
+   if(garTap.k===u.k&&now-garTap.t<400){garSel.clear();for(const v of garUnits())if(v.k===u.k)garSel.add(v.k+':'+v.i);garTap={t:0,k:''}}
+   else{garTap={t:now,k:u.k};if(!garSel.has(id)){garSel.clear();garSel.add(id)}}
+   garDrag={mode:'move',last:toF(x,y)}}
   else{garSel.clear();garDrag={mode:'box',x0:x,y0:y,x1:x,y1:y}}drawGar();garBar()});
  cv.addEventListener('pointermove',e=>{if(!garDrag)return;const [x,y]=pos(e);
   if(garDrag.mode==='move'){const f=toF(x,y),dx=f[0]-garDrag.last[0],dy=f[1]-garDrag.last[1];garDrag.last=f;
@@ -1436,7 +1440,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.19 · гарнизон';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.20';$('#ver').textContent='Версия '+VERSION;
 // tell the player when a newer build is out (checked on the main menu)
 function checkUpdate(){if(!$('#menu')||$('#menu').classList.contains('hidden'))return;
  fetch('https://raw.githubusercontent.com/Dweeb2007/age-clash/play/prototype/version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
