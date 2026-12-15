@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Age Clash</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<style>html,body{margin:0;height:100%;background:#1d1712;color:#efe2c4;font:18px system-ui,sans-serif;display:grid;place-items:center;text-align:center}a{color:#f0c24b}</style>
+</head><body><div id="m">Загружаю последнюю версию…</div>
+<script>
+// Always open the newest commit of the "play" branch: commit links never go stale.
+(function(){
+ var repo='Dweeb2007/age-clash',tail='/prototype/game.html'+location.hash;
+ var fallback='https://raw.githack.com/'+repo+'/play'+tail;
+ var done=false,go=function(u){if(done)return;done=true;location.replace(u)};
+ setTimeout(function(){go(fallback)},6000);
+ fetch('https://api.github.com/repos/'+repo+'/commits/play',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}})
+  .then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(j){go('https://rawcdn.githack.com/'+repo+'/'+j.sha+tail)})
+  .catch(function(){go(fallback)});
+})();
+</script></body></html>
