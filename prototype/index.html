@@ -190,6 +190,14 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sum div{background:#0b121b;border-radius:10px;padding:8px 10px}.sum b{display:block;font-family:"Russo One";font-weight:400;font-size:22px;color:#fff}
 @media (max-width:760px) and (orientation:portrait){.lw{grid-template-columns:minmax(0,1fr)}.chat{max-height:160px}#lobby{padding-bottom:86px}.lbot{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#0f1824;padding:8px 10px max(8px,env(safe-area-inset-bottom));border-top:2px solid #c9a24a55}}
+.cbtn{display:flex;align-items:center;gap:6px;min-height:38px;border-radius:8px;border:2px solid #e9c46a;background:#1e2d40;color:#fff;font-weight:700;font-size:13px;padding:2px 10px 2px 4px}
+.cbtn i{width:28px;height:28px;border-radius:6px;border:2px solid #fff;flex:none}
+.cbtn:disabled{border-color:#4a6a8a}
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.pal button{min-height:56px;border:3px solid #fff;border-radius:12px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 2px #000}
+.pal button:disabled{opacity:.3}.pal small{display:block;font-size:11px}
+.pal .rndc{background:conic-gradient(#2f7bf6,#e8423b,#f2c230,#27b45a,#9b5cf0,#f07c1d,#17c6d6,#ea4c9a,#2f7bf6)}
+.ver{position:absolute;right:8px;bottom:70px;font-size:12px;color:rgba(255,255,255,.75);text-shadow:0 1px 2px #000;pointer-events:none}
 </style></head><body>
 
 <div id="menu">
@@ -199,6 +207,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
   <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="#5fe0a0" stroke="#1d7a4a" stroke-width="2"/></svg><span id="mgem">0</span></span></div>
  </div>
  <div id="mview"></div>
+ <div class="ver" id="ver"></div>
  <div id="mtabs"></div>
 </div>
 <div id="lobby" class="hidden">
@@ -767,9 +776,9 @@ function icon(d,p){const key=(d.cls==='hero'?'h'+p.fac.k:d.k)+p.slot+p.color;if(
 function sprite(u){
  const face=u.face>0?1:-1,key=(u.def.cls==='hero'?'h'+u.owner.fac.k:u.def.k)+u.owner.slot+u.owner.color+face+'|'+sc;
  let s=SPR[key];if(s)return s;
- const S=u.def.r*1.75,size=Math.ceil(S*5*sc)+2,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+ const S=u.def.r*2.05,size=Math.ceil(S*5*sc)+2,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
  x.setTransform(sc*face,0,0,sc,size/2,size/2);x.lineJoin='round';x.lineCap='round';
- const big=u.def.cls==='cav'||u.def.cls==='sie';x.strokeStyle=TEAMC[u.team];x.lineWidth=Math.max(1.5,S*.14);x.beginPath();x.ellipse(S*.1,S*.82,S*(big?1.25:.8),S*.34,0,0,7);x.stroke();
+ const big=u.def.cls==='cav'||u.def.cls==='sie';x.beginPath();x.ellipse(S*.1,S*.82,S*(big?1.3:.9),S*.4,0,0,7);x.fillStyle=u.owner.color;x.fill();x.strokeStyle=TEAMC[u.team];x.lineWidth=Math.max(2,S*.18);x.stroke();
  paintUnit(x,u.def,u.owner,S);
  return SPR[key]={c,w:size/sc};
 }
@@ -902,7 +911,7 @@ function reinfModal(){
  $('#mbox').innerHTML=`<h2>Подкрепление</h2><p>Отряд появится у твоего донжона сразу.</p><div class="grid3">${REINF.map(r=>`<button class="b" data-r="${r.k}"><b>${r.name}</b><span class="c">${r.cost} з</span><small>${r.u.map(([k,n])=>n+' '+DEF[k].name.toLowerCase()).join(', ')}</small></button>`).join('')}</div><button class="opt" data-r="x">Отмена</button>`;
  $('#modal').classList.remove('hidden');
 }
-$('#mbox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!b)return;const r=b.dataset.r;if(r==='mname'||r==='lobby')return;if(r&&r!=='x')act('ab','reinf',r);if(r)$('#modal').classList.add('hidden');refresh()};
+$('#mbox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!b)return;const r=b.dataset.r;if(r==='mname'||r==='lobby')return;if(r==='pc'){lobAct({op:'col',s:+$('#mbox').dataset.s,v:+b.dataset.c});$('#modal').classList.add('hidden');return}if(r==='x'&&!G){$('#modal').classList.add('hidden');return}if(r&&r!=='x')act('ab','reinf',r);if(r)$('#modal').classList.add('hidden');refresh()};
 function doCmd(p,op,k,c){
  if(!p||!p.alive)return false;
  switch(op){case 'buy':return buy(p,k);case 'unbuy':return unbuy(p,k);case 'age':return startAge(p);case 'tier':return buyTier(p,k);
@@ -1047,7 +1056,7 @@ function seatRow(s){
  const team=`<select data-a="team" data-s="${s}" ${can?'':'disabled'}><option value="0"${s<4?' selected':''}>Зелёные</option><option value="1"${s>=4?' selected':''}>Красные</option></select>`;
  const pos=`<select data-a="move" data-s="${s}" ${can?'':'disabled'}>${[0,1,2,3,4,5,6,7].filter(t=>t===s||(!L.seats[t]&&!L.closed[t])).map(t=>`<option value="${t}"${t===s?' selected':''}>Место ${t+1}</option>`).join('')}</select>`;
  const used=L.seats.map((y,i)=>i!==s&&y&&y.col>=0?y.col:-1);
- const colSel=`<select data-a="col" data-s="${s}" ${can?'':'disabled'}><option value="-1">Случайный цвет</option>${COLORS.map((c,i)=>`<option value="${i}"${x.col===i?' selected':''}${used.includes(i)?' disabled':''}>${CNAMES[i]}</option>`).join('')}</select>`;
+ const colSel=`<button class="cbtn" data-a="cpick" data-s="${s}" ${can?'':'disabled'}><i style="background:${sc_||'conic-gradient(#2f7bf6,#e8423b,#f2c230,#27b45a,#9b5cf0,#2f7bf6)'}"></i>${x.col>=0?CNAMES[x.col]:'Случайный'}</button>`;
  const lvl=x.t==='b'?`<select data-a="lvl" data-s="${s}" ${host?'':'disabled'}>${LVL.map((n,i)=>`<option value="${i}"${x.lvl===i?' selected':''}>${n}</option>`).join('')}</select>`:'';
  const nm=x.t==='b'?`Компьютер<small>бот</small>`:`${esc(x.name)}${mine?' (ты)':''}<small>${x.id===L.host?'организатор':'игрок'}</small>`;
  const del=host&&!(x.t==='h'&&x.id===L.host)?`<button class="del" data-a="del" data-s="${s}" aria-label="Убрать">✕</button>`:'';
@@ -1090,6 +1099,9 @@ $('#lobby').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,s=+b.dataset.s;
  if(a==='copy'){try{navigator.clipboard.writeText(NET.code).then(()=>msg('Код скопирован'),()=>{})}catch(err){}return}
  if(a==='move'){const me0=seatOf(NET.id);if(me0>=0)lobAct({op:'move',s:me0,to:s});return}
+ if(a==='cpick'){const L=NET.L,used=L.seats.map((y,i)=>i!==s&&y&&y.col>=0?y.col:-1);
+  $('#mbox').innerHTML=`<h2>Цвет игрока ${s+1}</h2><div class="pal">${COLORS.map((c,i)=>`<button data-r="pc" data-c="${i}" ${used.includes(i)?'disabled':''} style="background:${c}">${CNAMES[i]}${used.includes(i)?'<small>занят</small>':''}</button>`).join('')}<button data-r="pc" data-c="-1" class="rndc">Случайный</button></div><button class="opt" data-r="x">Отмена</button>`;
+  $('#mbox').dataset.s=s;$('#modal').classList.remove('hidden');return}
  if(a==='all'||a==='fill'){lobAct({op:a,v:+(b.dataset.v||1)});return}
  lobAct({op:a,s});
 });
@@ -1253,6 +1265,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
+const VERSION='0.4 · 8 цветов';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
