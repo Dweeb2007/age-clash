@@ -49,6 +49,22 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 #tabs{background:#1a140f;padding-bottom:env(safe-area-inset-bottom)}#tabs .tab{min-height:44px;font-size:13px;padding:4px 8px}#tabs .tab.map{color:#9fe3ff}#tabs .tab.map.on{color:var(--gold)}
 #game:not(.vmap) #log{top:auto;bottom:6px;left:auto;right:8px;align-items:flex-end}#game #grid{align-content:start}
 @media (orientation:portrait){#game.vmap #wrap::after{content:'Поверни телефон горизонтально — так поле больше';position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#cfe;font-size:14px}}
+ /* battlefield HUD: own wave countdown and attack abilities */
+#wtimer{position:absolute;left:8px;bottom:8px;background:rgba(14,22,34,.88);border:2px solid #3c5878;border-radius:14px;padding:6px 12px 8px;text-align:center;min-width:112px;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+#wtimer small{display:block;font-size:11px;color:#bcd;font-weight:700;letter-spacing:.3px}
+#wtimer b{display:block;font-family:"Russo One";font-weight:400;font-size:30px;line-height:1.05;color:#fff;text-shadow:0 2px 0 #000}
+#wtimer .bar{height:5px;border-radius:3px;background:#24364c;margin-top:4px;overflow:hidden}#wtimer .bar i{display:block;height:100%;background:var(--gold)}
+#wtimer.soon{border-color:var(--gold);animation:wpulse .8s infinite alternate}#wtimer.soon b{color:#ffe37a}
+#wtimer.now{border-color:#5fe08a;background:rgba(20,70,40,.92)}#wtimer.now b{color:#9ff0b0;font-size:20px}
+@keyframes wpulse{to{transform:scale(1.06);box-shadow:0 0 18px rgba(255,210,80,.7)}}
+#abg{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,54px);gap:5px;padding:6px;background:rgba(14,22,34,.88);border:2px solid #3c5878;border-radius:12px}
+.ab{position:relative;width:54px;height:54px;border-radius:9px;border:1px solid #4a6a8e;background:linear-gradient(#2f4560,#1d2c40);padding:0;overflow:hidden}
+.ab svg{width:38px;height:38px;margin-top:-6px}
+.ab .ac{position:absolute;left:0;right:0;bottom:1px;font-size:10.5px;font-weight:700;color:#ffd75a;text-shadow:0 1px 0 #000}
+.ab .cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);color:#fff;font-family:"Russo One";font-size:13px}
+.ab.dis svg{opacity:.4;filter:grayscale(.8)}.ab.dis .cd:not(:empty){display:flex}
+.ab:active{transform:translateY(1px)}
+@media (max-height:420px){#abg{grid-template-columns:repeat(3,46px)}.ab{width:46px;height:46px}.ab svg{width:32px;height:32px}#wtimer b{font-size:24px}}
 .b.nav{background:#e9d3a6;min-height:70px}.b.nav b{font-family:"Russo One";font-weight:400;font-size:16px}
 #wrap{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d2a3a}
 #cv{display:block;max-width:100%;max-height:100%}
@@ -244,7 +260,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 <div id="game" class="hidden">
  <div id="top"></div>
  <div id="main">
-  <div id="wrap"><canvas id="cv"></canvas><div id="big"></div></div>
+  <div id="wrap"><canvas id="cv"></canvas><div id="wtimer"></div><div id="abg"></div><div id="big"></div></div>
   <div id="panel">
    <div id="wave"></div>
    <div id="grid"></div>
@@ -910,6 +926,32 @@ function sec(t){const d=document.createElement('div');d.className='sec';d.textCo
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab${k==='map'?' map':''}${tab===k?' on':''}" data-t="${k}">${t}</button>`).join('');$('#game').classList.toggle('vmap',tab==='map')}
 function setTab(t){tab=t;renderTabs();renderGrid();if(t==='map')requestAnimationFrame(fit)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
+// our own simple icons for the attack abilities
+const ABI={
+ ambush:'<svg viewBox="0 0 40 40"><path d="M20 5c-7 0-11 6-11 13v15h22V18c0-7-4-13-11-13Z" fill="#3d6b3a" stroke="#111" stroke-width="2"/><path d="M14 20q6-5 12 0v5H14Z" fill="#1a1a1a"/><circle cx="17" cy="22" r="1.4" fill="#ffe37a"/><circle cx="23" cy="22" r="1.4" fill="#ffe37a"/><path d="M30 12l6-6M29 9l4 4" stroke="#dfe6ee" stroke-width="2.5" stroke-linecap="round"/></svg>',
+ bombard:'<svg viewBox="0 0 40 40"><path d="M20 3l3 7 7-4-2 8 8 1-6 5 5 6-8-1 1 8-6-5-4 7-2-8-8 3 4-7-7-4 8-2-3-7 7 3Z" fill="#ff9a2a" stroke="#7a2a00" stroke-width="1.5"/><circle cx="20" cy="20" r="7" fill="#2a2a2a" stroke="#111" stroke-width="2"/><circle cx="17.5" cy="17.5" r="2" fill="#777"/></svg>',
+ sabot:'<svg viewBox="0 0 40 40"><path d="M20 4 33 9v10c0 9-6 14-13 17C13 33 7 28 7 19V9Z" fill="#8a6a4a" stroke="#111" stroke-width="2"/><path d="M21 6l-4 9 6 4-5 7 2 8" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><path d="M27 26q3 3 0 6M31 24q4 5 0 10" stroke="#7de06a" stroke-width="2" fill="none"/></svg>',
+ caltrops:'<svg viewBox="0 0 40 40"><g fill="#c9ced6" stroke="#222" stroke-width="1.5" stroke-linejoin="round"><path d="M10 14l3 6-6 2 6 1-2 6 5-4 4 4-1-6 6-1-6-2 3-6-5 4Z"/><path d="M24 20l2 5-5 1 5 1-1 5 4-3 3 3-1-5 5-1-5-1 2-5-4 3Z"/><path d="M22 4l1 4-4 1 4 1v4l3-3 3 2-1-4 4-1-4-1 1-4-3 3Z"/></g></svg>',
+ reinf:'<svg viewBox="0 0 40 40"><path d="M9 6v30" stroke="#5a3a20" stroke-width="3"/><path d="M10 7h20l-4 6 4 6H10Z" fill="#e8423b" stroke="#111" stroke-width="2"/><g fill="#b8c2cc" stroke="#111" stroke-width="1.5"><path d="M16 34v-6a4 4 0 0 1 8 0v6Z"/><path d="M25 36v-6a4 4 0 0 1 8 0v6Z"/></g><path d="M31 21v8M27 25h8" stroke="#7de06a" stroke-width="3"/></svg>',
+};
+const ABG=['ambush','bombard','sabot','caltrops','reinf'];
+function renderAbg(){$('#abg').innerHTML=ABG.map(k=>{const a=ABK[k];return `<button class="ab" data-k="${k}" title="${a.name}: ${a.info}">${ABI[k]}<span class="ac">${k==='reinf'?'500+':a.cost}</span><span class="cd"></span></button>`}).join('')}
+$('#abg').onclick=e=>{const b=e.target.closest('.ab');if(!b||!G)return;const a=ABK[b.dataset.k];if(abReason(me,a)!==null){log(a.name+': '+(abReason(me,a)||'не хватает золота'));return}
+ if(a.k==='reinf')reinfModal();else act('ab',a.k);fieldHud()};
+let wPrev=1e9,wNowT=0;
+function fieldHud(){
+ if(!G||!me)return;
+ if(!$('#abg').children.length)renderAbg();
+ for(const b of $('#abg').children){const a=ABK[b.dataset.k],r=abReason(me,a);b.classList.toggle('dis',r!==null);
+  b.querySelector('.cd').textContent=r===null?'':r===''?'':/^Эпоха /.test(r)?r.replace('Эпоха ',''):/^\d/.test(r)?r:r==='после старта'?'':'✕'}
+ const w=$('#wtimer'),nw=nextWave(me),per=G.rows.length*30;
+ if(nw>wPrev+5)wNowT=4; // our wave just went out
+ wPrev=nw;if(wNowT>0)wNowT-=.25;
+ if(G.phase==='end'){w.style.display='none';return}w.style.display='';
+ if(wNowT>0&&G.phase==='play'){w.className='now';w.innerHTML='<small>ТВОЯ ВОЛНА</small><b>ВЫШЛА!</b>';return}
+ w.className=nw<=10?'soon':'';
+ w.innerHTML=`<small>${G.phase==='countdown'?'ДО СТАРТА · ТВОЯ ВОЛНА':'ТВОЯ ВОЛНА ЧЕРЕЗ'}</small><b>${fmt(nw)}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,100-nw/per*100))}%"></i></div>`;
+}
 function renderGrid(){
  const g=$('#grid');g.innerHTML='';refs=[];const p=me;
  const unitBtn=d=>btn(`<img class="ic" src="${icon(d,p)}" alt=""><b>${d.name}</b><span class="c">${d.cost} з · ${d.pop} нас.</span><small>${d.info}</small>`,()=>act('buy',d.k),b=>{const r=buyReason(p,d.k);b.classList.toggle('dis',r!==null);b.dataset.n=p.q[d.k]||0;b.classList.toggle('cnt',!!p.q[d.k]);return r||''});
@@ -1278,7 +1320,7 @@ function startMatch(cfg){
  const row=p=>`<div class="pl"><span class="sw" style="background:${p.color}"></span><div><b>${p.slot+1}. ${esc(p.name)}${p===me?' (ты)':''}</b><small>${p.fac.name} · ${p.human?'Рейтинг —':'бот'}</small></div></div>`;
  $('#tL').innerHTML=G.act.filter(p=>p.team===0).map(row).join('');$('#tR').innerHTML=G.act.filter(p=>p.team===1).map(row).join('');
  $('#modal').classList.add('hidden');show('#loading');
- const go=()=>{if(!G||!$('#game').classList.contains('hidden'))return;clearTimeout(lt);show('#game');tab='map';renderTabs();renderGrid();fit();bgC=null;ro.observe($('#wrap'));log('Ты — позиция '+(me.slot+1)+', '+me.fac.name)};
+ const go=()=>{if(!G||!$('#game').classList.contains('hidden'))return;clearTimeout(lt);show('#game');tab='map';$('#abg').innerHTML='';wPrev=1e9;wNowT=0;renderTabs();renderGrid();fit();bgC=null;ro.observe($('#wrap'));log('Ты — позиция '+(me.slot+1)+', '+me.fac.name)};
  const lt=setTimeout(go,3500);$('#loading').onclick=go;
 }
 
@@ -1298,7 +1340,7 @@ function frame(now){
  if(G&&!$('#game').classList.contains('hidden')){
   if(NET.on&&!NET.host)clientAdvance(rdt);
   if(tab==='map')draw();
-  if((uiT-=rdt)<=0){uiT=.25;topBar();refresh();bigOverlay()}
+  if((uiT-=rdt)<=0){uiT=.25;topBar();refresh();bigOverlay();if(tab==='map')fieldHud()}
  }
  requestAnimationFrame(frame);
 }
@@ -1307,7 +1349,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.10 · экраны зданий';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.11 · таймер волны и умения на поле';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
