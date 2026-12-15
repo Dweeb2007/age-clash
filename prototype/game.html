@@ -65,6 +65,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .ab.dis svg{opacity:.4;filter:grayscale(.8)}.ab.dis .cd:not(:empty){display:flex}
 .ab:active{transform:translateY(1px)}
 @media (max-height:420px){#abg{grid-template-columns:repeat(2,46px)}.ab{width:46px;height:46px}.ab svg{width:32px;height:32px}#wtimer b{font-size:24px}}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:9;border:0;border-radius:14px;padding:10px 18px;background:#f0c24b;color:#2a1d0c;font-weight:800;font-size:15px;box-shadow:0 4px 0 #9a6f10,0 6px 18px rgba(0,0,0,.4)}
 .b.nav{background:#e9d3a6;min-height:70px}.b.nav b{font-family:"Russo One";font-weight:400;font-size:16px}
 #wrap{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#0d2a3a}
 #cv{display:block;max-width:100%;max-height:100%}
@@ -230,7 +231,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
   <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 2 21 9 12 22 3 9Z" fill="#5fe0a0" stroke="#1d7a4a" stroke-width="2"/></svg><span id="mgem">0</span></span></div>
  </div>
  <div id="mview"></div>
- <div class="ver" id="ver"></div>
+ <div class="ver" id="ver"></div><button id="upd" class="hidden"></button>
  <div id="mtabs"></div>
 </div>
 <div id="lobby" class="hidden">
@@ -1359,7 +1360,13 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.16';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.17';$('#ver').textContent='Версия '+VERSION;
+// tell the player when a newer build is out (checked on the main menu)
+function checkUpdate(){if(!$('#menu')||$('#menu').classList.contains('hidden'))return;
+ fetch('https://raw.githubusercontent.com/Dweeb2007/age-clash/play/prototype/version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
+  if(v&&v!==VERSION){const b=$('#upd');b.textContent='Вышла версия '+v+' — обновить игру';b.classList.remove('hidden')}}).catch(()=>{})}
+$('#upd').onclick=()=>{location.href=PLAY_URL};
+setTimeout(checkUpdate,3000);setInterval(checkUpdate,120000);
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
