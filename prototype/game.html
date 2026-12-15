@@ -1026,10 +1026,9 @@ $('#wave').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.data
 function nextWave(p){const n=G.rows.length;let k=(G.rows.indexOf(p.row)-G.pair+n)%n;return (G.phase==='countdown'?G.cd:0)+G.waveT+k*30}
 function topBar(){
  const p=me,inc=income(p);
- const sp=[['0','Пауза'],['1','×1'],['2','×2'],['4','×4']];
  $('#top').innerHTML=`<span class="g">${p.gold|0} з</span><span>+${inc.toFixed(1)}/с</span><span>Эпоха ${AGE_N[p.age]}${p.res?' → '+AGE_N[p.res.to]+' '+fmt(p.res.left):''}</span><span>Армия ${qPop(p)}/200</span><span>${fmt(G.time)}</span>`+
  `<span class="tm${G.ctl===1?' hold':''}" style="color:#7ee39a">Зелёные ${fmt(G.timer[0])}</span><span class="tm${G.ctl===0?' hold':''}" style="color:#ff9a8a">Красные ${fmt(G.timer[1])}</span>`+
- (NET.on?'':`<span class="sp">${sp.map(([v,t])=>`<button class="sb${String(G.speed)===v?' on':''}" data-s="${v}">${t}</button>`).join('')}</span>`);
+ (NET.on?'':`<span class="sp"><button class="sb${G.speed===0?' on':''}" data-s="${G.speed===0?1:0}">${G.speed===0?'▶ Продолжить':'Пауза'}</button></span>`);
 }
 $('#top').onclick=e=>{const b=e.target.closest('button');if(b&&G)G.speed=+b.dataset.s;topBar()};
 function log(t,cls){const d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;const l=$('#log');l.prepend(d);while(l.children.length>4)l.lastChild.remove();setTimeout(()=>d.remove(),5000)}
@@ -1359,7 +1358,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.13';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.14';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
