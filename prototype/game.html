@@ -198,6 +198,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .pal button:disabled{opacity:.3}.pal small{display:block;font-size:11px}
 .pal .rndc{background:conic-gradient(#2f7bf6,#e8423b,#f2c230,#27b45a,#9b5cf0,#f07c1d,#17c6d6,#ea4c9a,#2f7bf6)}
 .ver{position:absolute;right:8px;bottom:70px;font-size:12px;color:rgba(255,255,255,.75);text-shadow:0 1px 2px #000;pointer-events:none}
+.seat.sit{cursor:pointer;border-radius:8px}.seat.sit:hover,.seat.sit:active{background:rgba(233,196,106,.12)}
 </style></head><body>
 
 <div id="menu">
@@ -1062,8 +1063,9 @@ function seatRow(s){
  if(!x){
   const closed=L.closed[s];
   const tog=host?`<button class="sw2${closed?'':' on'}" data-a="tog" data-s="${s}" aria-label="Открыть или закрыть место"></button>`:'';
-  const act=closed?'':host?`<button class="add" data-a="bot" data-s="${s}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2"/></svg>Добавить бота</button>`:(seatOf(NET.id)>=0?`<button class="add" data-a="move" data-s="${s}">Сесть сюда</button>`:'');
-  return `<div class="seat">${no}${tog}<span class="nm" style="color:#9fb6cc">${closed?'Место закрыто':'Место открыто'}</span>${act}</div>`;
+  const canSit=!closed&&seatOf(NET.id)>=0;
+  const act=closed?'':host?`<button class="add" data-a="bot" data-s="${s}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2"/></svg>Добавить бота</button>`:'';
+  return `<div class="seat${canSit?' sit':''}"${canSit?` data-a="move" data-s="${s}"`:''}>${no}${tog}<span class="nm" style="color:#9fb6cc">${closed?'Место закрыто':'Место открыто'}${canSit?'<small>нажми, чтобы сесть сюда</small>':''}</span>${act}</div>`;
  }
  const mine=x.t==='h'&&x.id===NET.id,can=host||mine;
  const fac=`<select data-a="fac" data-s="${s}" ${can?'':'disabled'}><option value="-1">Случайная</option>${FACT.map((f,i)=>`<option value="${i}"${x.fac===i?' selected':''}>${f.name}</option>`).join('')}</select>`;
@@ -1074,7 +1076,7 @@ function seatRow(s){
  const lvl=x.t==='b'?`<select data-a="lvl" data-s="${s}" ${host?'':'disabled'}>${LVL.map((n,i)=>`<option value="${i}"${x.lvl===i?' selected':''}>${n}</option>`).join('')}</select>`:'';
  const nm=x.t==='b'?`Компьютер<small>бот</small>`:`${esc(x.name)}${mine?' (ты)':''}<small>${x.id===L.host?'организатор':'игрок'}</small>`;
  const del=host&&!(x.t==='h'&&x.id===L.host)?`<button class="del" data-a="del" data-s="${s}" aria-label="Убрать">✕</button>`:'';
- return `<div class="seat">${no}<span class="nm">${nm}</span>${colSel}${fac}${team}${pos}${lvl}${del}</div>`;
+ return `<div class="seat">${no}<span class="nm">${nm}</span>${colSel}${fac}${lvl}${del}</div>`;
 }
 function renderLobby(){
  const L=NET.L;if(!L){$('#lseats').innerHTML='<p>Подключаюсь к комнате…</p>';return}
@@ -1110,7 +1112,7 @@ function drawLobbyMap(){
 }
 $('#lobby').addEventListener('click',e=>{
  const t=e.target.closest('[data-t]');if(t&&t.classList.contains('rt')){rtab=t.dataset.t;renderLobby();return}
- const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,s=+b.dataset.s;
+ const b=e.target.closest('button[data-a],.seat[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,s=+b.dataset.s;
  if(a==='copy'){try{navigator.clipboard.writeText(NET.code).then(()=>msg('Код скопирован'),()=>{})}catch(err){}return}
  if(a==='move'){const me0=seatOf(NET.id);if(me0>=0)lobAct({op:'move',s:me0,to:s});return}
  if(a==='cpick'){const L=NET.L,used=L.seats.map((y,i)=>i!==s&&y&&y.col>=0?y.col:-1);
@@ -1279,7 +1281,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.5 · линии и башни';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.6 · место кликом';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
