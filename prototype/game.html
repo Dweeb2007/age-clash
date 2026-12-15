@@ -195,7 +195,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .rt.on{color:#e9c46a;border-bottom-color:#e9c46a}
 #rbody{flex:1;display:flex;flex-direction:column;gap:10px}
 .mapw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
-.mapw canvas{width:100%;aspect-ratio:1/1;border-radius:8px;border:2px solid #000;display:block}
+.mapw canvas{width:100%;aspect-ratio:3/2;border-radius:8px;border:2px solid #000;display:block}
 .mapw h3{margin:0;font-family:"Russo One";font-weight:400;color:#e9c46a;font-size:20px}
 .mapw p{margin:4px 0;color:#9fc3e6;font-size:14px}
 .rset .lab{color:#9fb6cc;margin-top:6px}
@@ -285,7 +285,7 @@ const MAPIMG=new Image();MAPIMG.src='map.webp';MAPIMG.onload=()=>{bgC=null};
 const VX=FX0-40,VW=FX1+40-VX,VH=FY1+18-(FY0-92),VY=CY-VH/2;
 // field picture from Maks: stone squares at both ends (keeps stand there), road in the middle
 const FIELDIMG=new Image();FIELDIMG.src='field.webp';FIELDIMG.onload=()=>{bgC=null};const FIY0=70,FIH=884;
-const KX=[VX+VW*88/1536,VX+VW*1446/1536],TLINE=[CX-170,CX+170],SPX=[mx(72),mx(952)],TEAMC=['#27b45a','#e8423b']; // team keep x, tower/line x, spawn plate x
+const KX=[VX+VW*88/1536,VX+VW*1446/1536],TLINE=[CX-200,CX+200],SPX=[mx(72),mx(952)],TEAMC=['#27b45a','#e8423b']; // team keep x, tower/line x, spawn plate x
 const COLORS=['#2f7bf6','#e8423b','#f2c230','#27b45a','#9b5cf0','#f07c1d','#17c6d6','#ea4c9a'];
 const CNAMES=['Синий','Красный','Жёлтый','Зелёный','Фиолетовый','Оранжевый','Бирюзовый','Розовый'];
 const AGE_N=['','I','II','III','IV'];
@@ -1160,7 +1160,7 @@ function renderLobby(){
  $('#rtabs').innerHTML=RT.map(([k,t])=>`<button class="rt${rtab===k?' on':''}" data-t="${k}">${t}</button>`).join('');
  const n=[0,1].map(t=>L.seats.filter((x,s)=>x&&(s<4?0:1)===t).length),hu=L.seats.filter(x=>x&&x.t==='h').length;
  const b=$('#rbody');
- if(rtab==='map'){b.innerHTML=`<div class="mapw"><canvas id="lmap"></canvas><div><h3>Поле у переправы</h3><p>Рукотворная карта</p><p>Фиксированное расположение</p><p>Макс. игроков: 8</p><p>Места 1–4 слева, 5–8 справа. Волны идут через футбольное поле в центре.</p></div></div>`;requestAnimationFrame(drawLobbyMap)}
+ if(rtab==='map'){b.innerHTML=`<div class="mapw"><canvas id="lmap"></canvas><div><h3>Поле у переправы</h3><p>Рукотворная карта</p><p>Фиксированное расположение</p><p>Макс. игроков: 8</p><p>Места 1–4 слева (зелёные), 5–8 справа (красные). Донжоны стоят на каменных площадках, волны идут по дороге через центр. Три линии: центральная и по одной с башней у каждой команды.</p></div></div>`;requestAnimationFrame(drawLobbyMap)}
  else if(rtab==='mode'){b.innerHTML=`<div class="rset"><div class="lab">Таймер центра</div><div class="row" id="l-len"></div><div class="lab">Правила</div><div class="row" id="l-afk"></div>${host?`<div class="lab">Боты</div><div class="row"><button class="opt" data-a="fill">Заполнить пустые места ботами</button></div><div class="lab">Сложность всех ботов</div><div class="row">${LVL.map((t,i)=>`<button class="opt" data-a="all" data-v="${i}">${t}</button>`).join('')}</div>`:''}</div>`;
   O.len=L.opts.len;O.afk=L.opts.afk;
   if(host){opts('#l-len',[[10,'10 мин'],[15,'15 мин'],[20,'20 мин']],'len',()=>lobAct({op:'opt',k:'len',v:O.len}));opts('#l-afk',[[true,'Кик за бездействие'],[false,'Без кика']],'afk',()=>lobAct({op:'opt',k:'afk',v:O.afk}))}
@@ -1175,10 +1175,17 @@ function renderLobby(){
 }
 function drawLobbyMap(){
  const c=$('#lmap');if(!c)return;const w=c.clientWidth||260,h=c.clientHeight||260,d=Math.min(2,devicePixelRatio||1);c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);
- if(MAPIMG.naturalWidth)x.drawImage(MAPIMG,0,0,w,h);else{x.fillStyle='#1f6c96';x.fillRect(0,0,w,h);MAPIMG.addEventListener('load',drawLobbyMap,{once:true})}
+ if(FIELDIMG.naturalWidth)x.drawImage(FIELDIMG,0,0,w,h);else{x.fillStyle='#4d9a33';x.fillRect(0,0,w,h);FIELDIMG.addEventListener('load',drawLobbyMap,{once:true})}
+ const wx=v=>v/1536*w,fx=X=>(X-VX)/VW*w; // picture px / world x -> preview px
+ // three lines, towers and keeps, as in battle
+ x.setLineDash([7,4]);x.lineWidth=3;for(const [X,col] of [[TLINE[0],'#f4f0e0'],[CX,'#f4f0e0'],[TLINE[1],'#f4f0e0']]){x.strokeStyle=col;x.beginPath();x.moveTo(fx(X),h*.1);x.lineTo(fx(X),h*.9);x.stroke()}x.setLineDash([]);
+ for(const t of [0,1]){const tx=fx(TLINE[t]),kx=wx(t?1446:88);x.fillStyle=TEAMC[t];
+  x.beginPath();x.moveTo(tx-7,h*.5-6);x.lineTo(tx,h*.5-15);x.lineTo(tx+7,h*.5-6);x.fill();x.fillStyle='#9a9384';x.fillRect(tx-5,h*.5-6,10,12);
+  x.fillStyle='#b9b2a4';x.strokeStyle='#3a342c';x.lineWidth=1.5;x.fillRect(kx-w*.035,h*.5-w*.035,w*.07,w*.07);x.strokeRect(kx-w*.035,h*.5-w*.035,w*.07,w*.07);
+  x.fillStyle=TEAMC[t];x.fillRect(kx-w*.012,h*.5-w*.07,w*.024,w*.02)}
  const L=NET.L,k=w/1024;
- for(let s=0;s<8;s++){const left=s<4,cx=(left?72:952)*k,cy=[292,410,560,690][s%4]*k,st=L?L.seats[s]:null,cl=L&&L.closed[s];
-  x.fillStyle=st?(st.col>=0?COLORS[st.col]:'#6a7686'):cl?'rgba(30,30,30,.85)':'rgba(15,25,38,.85)';x.beginPath();x.arc(cx,cy,w*.042,0,7);x.fill();x.strokeStyle='#e9c46a';x.lineWidth=2;x.stroke();
+ for(let s=0;s<8;s++){const left=s<4,cx=w*(left?.19:.81),cy=h*(.17+(s%4)*.22),st=L?L.seats[s]:null,cl=L&&L.closed[s];
+  x.fillStyle=st?(st.col>=0?COLORS[st.col]:'#6a7686'):cl?'rgba(30,30,30,.85)':'rgba(15,25,38,.85)';x.beginPath();x.arc(cx,cy,w*.042,0,7);x.fill();x.strokeStyle=left?TEAMC[0]:TEAMC[1];x.lineWidth=2.5;x.stroke();
   x.fillStyle='#fff';x.font=`bold ${Math.round(w*.05)}px "Russo One",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(cl?'×':String(s+1),cx,cy+1)}
 }
 $('#lobby').addEventListener('click',e=>{
@@ -1352,7 +1359,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.12 · новое поле';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.13';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
