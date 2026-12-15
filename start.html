@@ -8,12 +8,18 @@
 // Always open the newest commit of the "play" branch: commit links never go stale.
 (function(){
  var repo='Dweeb2007/age-clash',tail='/prototype/game.html'+location.hash;
- var fallback='https://raw.githack.com/'+repo+'/play'+tail;
  var done=false,go=function(u){if(done)return;done=true;location.replace(u)};
- setTimeout(function(){go(fallback)},6000);
+ // fallback without the GitHub API (it allows only 60 requests an hour per network):
+ // load the newest game.html of "play" straight from GitHub and show it here
+ var raw=function(){if(done)return;done=true;
+  fetch('https://raw.githubusercontent.com/'+repo+'/play/prototype/game.html?t='+Date.now(),{cache:'no-store'})
+   .then(function(r){if(!r.ok)throw 0;return r.text()})
+   .then(function(h){h=h.replace('<head>','<head><base href="https://raw.githack.com/'+repo+'/play/prototype/">');document.open();document.write(h);document.close()})
+   .catch(function(){location.replace('https://raw.githack.com/'+repo+'/play'+tail)})};
+ setTimeout(raw,5000);
  fetch('https://api.github.com/repos/'+repo+'/commits/play',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}})
   .then(function(r){if(!r.ok)throw 0;return r.json()})
   .then(function(j){go('https://rawcdn.githack.com/'+repo+'/'+j.sha+tail)})
-  .catch(function(){go(fallback)});
+  .catch(raw);
 })();
 </script></body></html>
