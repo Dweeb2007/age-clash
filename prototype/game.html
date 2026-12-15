@@ -368,12 +368,12 @@ function buyReason(p,k){
  const d=gdef(p,k);
  if(p.age<d.age)return 'Эпоха '+AGE_N[d.age];
  if(d.limit&&heroCount(p)>=d.limit)return 'лимит 1';
- if(p.pop+qPop(p)+d.pop>200)return 'нет места';
+ if(qPop(p)+d.pop>200)return 'нет места';
  if(p.gold<d.cost)return '';
  return null;
 }
 function buy(p,k){if(!p.alive||G.phase==='end'||buyReason(p,k)!==null)return false;p.gold-=gdef(p,k).cost;p.q[k]=(p.q[k]||0)+1;return true}
-function unbuy(p,k){if(!p.q[k])return;p.q[k]--;p.gold+=gdef(p,k).cost;if(!p.q[k])delete p.q[k]}
+function unbuy(p,k){return false} // the army is permanent: bought units stay and go out every wave
 function enemyKeepOf(p,from){
  const k=G.keeps[1-p.team];return k.hp>0?k:null;
 }
@@ -409,8 +409,9 @@ function kickAfk(p){
 }
 function spawnWave(p){
  if(!p.alive)return;
- const keys=[];for(const k in p.q)for(let i=0;i<p.q[k];i++)keys.push(k);
- if(!keys.length){
+ const heroOut=G.units.some(u=>u.owner===p&&u.def.cls==='hero'&&!u.dead);
+ const keys=[];for(const k in p.q)if(!(k==='hero'&&heroOut))for(let i=0;i<p.q[k];i++)keys.push(k);
+ if(!Object.keys(p.q).length){
   if(!p.bot){p.empty++;
    if(G.opts.afk&&p.empty>=3){if(!NET.on){endGame(1-p.team,'Ты исключён за бездействие: три волны без войск.',true);return}kickAfk(p)}
    else if(G.opts.afk&&p.empty===2)say('Две пустые волны подряд. Третья пустая волна — исключение.',{slot:p.slot,warn:1});
@@ -419,8 +420,6 @@ function spawnWave(p){
  const sab=p.sabot;p.sabot=false;
  spawnGroup(p,keys,p.spawn.x,p.spawn.y,sab?u=>{u.hp*=.7;u.max*=.7}:null);
  if(sab&&keys.length)say(`Волна ${p.name} ослаблена саботажем`);
- const last={...p.q};p.q={};
- if(p.auto)for(const k in last)for(let i=0;i<last[k];i++)buy(p,k);
 }
 function startAge(p){const a=AGE_UP[p.age+1];if(!a||p.res||p.gold<a.cost||!p.alive)return false;p.gold-=a.cost;p.res={to:p.age+1,left:a.time,total:a.time};return true}
 function tierReason(p,c){
@@ -948,15 +947,15 @@ function refresh(){
  const p=me,keys=Object.keys(p.q);let cost=0;keys.forEach(k=>cost+=gdef(p,k).cost*p.q[k]);
  const wv=$('#wave');
  const nw=nextWave(p);
- wv.innerHTML=`<span class="lb">Волна через ${fmt(nw)}${keys.length?` · ${cost} з`:''}:</span>`+(keys.length?keys.map(k=>`<button class="chip" data-k="${k}"><img class="ic" src="${icon(gdef(p,k),p)}" alt="">${gdef(p,k).name} ×${p.q[k]}</button>`).join(''):'<span class="lb" style="color:var(--mut)">пусто, купи войска</span>')+
-  `<button class="tog${p.auto?' on':''}" data-a="auto">Повторять</button>`+(keys.length?`<button class="tog" data-a="clr">Очистить</button>`:'');
+ wv.innerHTML=`<span class="lb">Армия · выходит каждую волну, следующая через ${fmt(nw)}:</span>`+(keys.length?keys.map(k=>`<button class="chip" data-k="${k}"><img class="ic" src="${icon(gdef(p,k),p)}" alt="">${gdef(p,k).name} ×${p.q[k]}</button>`).join(''):'<span class="lb" style="color:var(--mut)">пусто, купи войска</span>')+
+  '';
 }
 $('#wave').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)act('unbuy',b.dataset.k);else if(b.dataset.a)act(b.dataset.a);refresh()};
 function nextWave(p){const n=G.rows.length;let k=(G.rows.indexOf(p.row)-G.pair+n)%n;return (G.phase==='countdown'?G.cd:0)+G.waveT+k*30}
 function topBar(){
  const p=me,inc=income(p);
  const sp=[['0','Пауза'],['1','×1'],['2','×2'],['4','×4']];
- $('#top').innerHTML=`<span class="g">${p.gold|0} з</span><span>+${inc.toFixed(1)}/с</span><span>Эпоха ${AGE_N[p.age]}${p.res?' → '+AGE_N[p.res.to]+' '+fmt(p.res.left):''}</span><span>Нас. ${p.pop+qPop(p)}/200</span><span>${fmt(G.time)}</span>`+
+ $('#top').innerHTML=`<span class="g">${p.gold|0} з</span><span>+${inc.toFixed(1)}/с</span><span>Эпоха ${AGE_N[p.age]}${p.res?' → '+AGE_N[p.res.to]+' '+fmt(p.res.left):''}</span><span>Армия ${qPop(p)}/200</span><span>${fmt(G.time)}</span>`+
  `<span class="tm${G.ctl===1?' hold':''}" style="color:#7ee39a">Зелёные ${fmt(G.timer[0])}</span><span class="tm${G.ctl===0?' hold':''}" style="color:#ff9a8a">Красные ${fmt(G.timer[1])}</span>`+
  (NET.on?'':`<span class="sp">${sp.map(([v,t])=>`<button class="sb${String(G.speed)===v?' on':''}" data-s="${v}">${t}</button>`).join('')}</span>`);
 }
@@ -1281,7 +1280,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.7 · линии ближе к центру';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.8 · армия остаётся';$('#ver').textContent='Версия '+VERSION;
 const MS={get(){try{return JSON.parse(localStorage.getItem('ac_stats'))||{w:0,l:0}}catch(e){return {w:0,l:0}}},
  add(win){const s=MS.get();s[win?'w':'l']++;try{localStorage.setItem('ac_stats',JSON.stringify(s))}catch(e){}}};
 const SVG={
