@@ -1053,7 +1053,7 @@ $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-r=lobby
 // Supabase project (Realtime broadcast only, no tables). Fill in URL and publishable key.
 const SB_URL='https://oqzpncgmiaiucgazgdtg.supabase.co',SB_KEY='sb_publishable_gsxsVrx2ZKW0YIKPK5mIfA_pD24ZNed';
 const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
-const PLAY_URL='https://raw.githack.com/Dweeb2007/age-clash/play/start.html';
+const PLAY_URL='https://raw.githack.com/Dweeb2007/age-clash/play/igra.html';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const msg=t=>{$('#nmsg').textContent=t};
 function show(id){for(const x of ['#menu','#lobby','#loading','#game'])$(x).classList.toggle('hidden',x!==id)}
@@ -1360,7 +1360,7 @@ window.__NET=NET;
 window.__G=()=>G;window.__end=(t,r)=>endGame(t,r);
 
 /* ---------- main menu ---------- */
-const VERSION='0.17';$('#ver').textContent='Версия '+VERSION;
+const VERSION='0.18';$('#ver').textContent='Версия '+VERSION;
 // tell the player when a newer build is out (checked on the main menu)
 function checkUpdate(){if(!$('#menu')||$('#menu').classList.contains('hidden'))return;
  fetch('https://raw.githubusercontent.com/Dweeb2007/age-clash/play/prototype/version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();

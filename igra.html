@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Age Clash</title>
+<meta http-equiv="Cache-Control" content="no-cache">
+<style>html,body{margin:0;height:100%;background:#1d1712;color:#efe2c4;font:18px system-ui,sans-serif;display:grid;place-items:center;text-align:center}a{color:#f0c24b}</style>
+</head><body><div id="m">Загружаю последнюю версию…</div>
+<script>
+// The address stays on this page, so a plain refresh always loads the newest commit of "play".
+// The game is fetched and shown right here instead of redirecting to a fixed commit address.
+(function(){
+ var repo='Dweeb2007/age-clash';
+ var show=function(h,ref){
+  h=h.replace('<head>','<head><base href="https://rawcdn.githack.com/'+repo+'/'+ref+'/prototype/">');
+  document.open();document.write(h);document.close()};
+ var fail=function(){document.getElementById('m').innerHTML='Не получилось загрузить игру. Проверь интернет и <a href="javascript:location.reload()">обнови страницу</a>.'};
+ // fallback without the GitHub API (it allows only 60 requests an hour per network)
+ var byBranch=function(){
+  fetch('https://raw.githubusercontent.com/'+repo+'/play/prototype/game.html?t='+Date.now(),{cache:'no-store'})
+   .then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){show(h,'play')}).catch(fail)};
+ fetch('https://api.github.com/repos/'+repo+'/commits/play',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}})
+  .then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(j){return fetch('https://raw.githubusercontent.com/'+repo+'/'+j.sha+'/prototype/game.html').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){show(h,j.sha)})})
+  .catch(byBranch);
+})();
+</script></body></html>
